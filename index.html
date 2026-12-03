@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diafy – Create. Learn. Commission.</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <a class="logo" href="#home">Diafy</a>
+  <a href="#home">Home</a><a href="#market">Commission</a><a href="#dashboard">Dashboard</a>
+  <a href="#pricing">Pricing</a><a href="#learn">Learn</a><a href="#about">About</a>
+  <span id="authArea"></span>
+</nav>
+
+<main>
+<section class="view" id="v-home">
+  <div class="hero">
+    <div>
+      <h1>Create.<br>Learn.<br>Commission.</h1>
+      <p class="mut">Your complete hub for art services, learning, and creative collaboration.</p>
+      <div class="row"><a class="btn" href="#request">Request Commission</a><a class="btn" href="#learn">Start Learning</a></div>
+    </div>
+    <div class="collage">
+      <div class="art" style="left:30%;top:0;width:60%;height:38%;background:radial-gradient(circle at 40% 50%,#e8f3ff 0 6%,#2f6fb0 8%,#14386b)"></div>
+      <div class="art" style="left:8%;top:22%;width:42%;height:62%;background:linear-gradient(160deg,#a58a52,#3b2a14)"></div>
+      <div class="art" style="left:58%;top:36%;width:36%;height:62%;background:linear-gradient(180deg,#9fd0f0,#6aa05b)"></div>
+      <div class="art" style="left:0;top:62%;width:45%;height:36%;background:radial-gradient(circle at 70% 30%,#f3d23a 0 8%,transparent 9%),linear-gradient(120deg,#1c3f9b,#0f1f52)"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-login">
+  <div class="card" style="max-width:420px;margin:40px auto">
+    <h2 id="loginTitle">Login</h2>
+    <label>Email</label><input id="lEmail" type="email" placeholder="you@email.com">
+    <label>Password</label><input id="lPass" type="password" placeholder="••••••••">
+    <button class="btn g" style="width:100%" id="lBtn">Login</button>
+    <p class="mut" style="font-size:.85rem">
+      <span id="swText">Don’t have an account?</span> <a href="#" id="swLink" style="color:var(--green)">Sign up</a></p>
+  </div>
+</section>
+
+<section class="view" id="v-dashboard">
+  <div class="card row" style="justify-content:space-between">
+    <div><h2>Welcome back, <span class="uname">Artist</span>!</h2><span class="mut">Create. Learn. Commission.</span>
+      <div class="row" style="margin-top:12px"><a class="btn y" href="#learn">Start Learning</a><a class="btn g" href="#request">Request Commission</a></div></div>
+  </div>
+  <div class="split">
+    <div><h2>Featured Artworks</h2><div class="grid" id="featured"></div></div>
+    <div>
+      <div class="card"><h2>Messages</h2><div id="msgs"></div></div>
+      <div class="card" style="margin-top:14px"><h2>Today’s Motivation</h2><p id="quote" style="font-size:1.4rem"></p></div>
+    </div>
+  </div>
+  <div class="split">
+    <div class="card"><h2>Weekly Earnings</h2><div id="bars"></div></div>
+    <div class="card"><h2>Commission Types</h2><div class="pie"></div>
+      <p class="mut" style="font-size:.85rem">Anime Portrait 40% · Fantasy 35% · Logo 25%</p></div>
+  </div>
+</section>
+
+<section class="view" id="v-market">
+  <div class="card row" style="justify-content:space-between">
+    <div><h2>Commission Marketplace</h2><span class="mut">Hire talented artists or offer your creative services.</span></div>
+    <a class="btn g" href="#request">Request Commission</a>
+  </div>
+  <div class="row" style="margin-top:16px">
+    <input id="q" placeholder="Search artist, artwork…" style="max-width:260px;margin:0">
+    <select id="sort" style="max-width:180px;margin:0"><option value="rating">Sort: Rating</option><option value="price">Sort: Price</option><option value="days">Sort: Delivery</option></select>
+  </div>
+  <div class="grid" id="artists"></div>
+</section>
+
+<section class="view" id="v-request">
+  <div class="card"><h2>Request a Commission</h2><span class="mut">Tell the artist what you need and bring your idea to life.</span></div>
+  <div class="split" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <label>Select artist</label><select id="rArtist"></select>
+      <div class="row"><label><input type="radio" name="dt" value="physical" style="width:auto" checked> Physical</label>
+      <label><input type="radio" name="dt" value="digital" style="width:auto"> Digital</label></div>
+      <label>Name</label><input id="rName"><label>Email</label><input id="rEmail" type="email">
+      <label>Contact number</label><input id="rPhone"><label>Project title</label><input id="rTitle">
+      <div id="addr"><label>Country</label><input id="rCountry" value="Philippines"><label>Region / Municipality / Barangay</label><input id="rRegion"></div>
+    </div>
+    <div class="card">
+      <label>Type</label><input id="rType" placeholder="Portrait, logo…"><label>Style preference</label><input id="rStyle">
+      <label>Description</label><textarea id="rDesc" rows="4"></textarea>
+      <label>Reference file</label><input type="file" id="rFile">
+      <label>Estimated date</label><input type="date" id="rDate">
+      <label>Budget range</label>
+      <select id="rBudget"><option value="500">₱500 – ₱1,000</option><option value="1000">₱1,000 – ₱2,000</option><option value="2500">₱2,000 – ₱5,000</option></select>
+    </div>
+  </div>
+  <button class="btn g" style="width:100%;margin-top:16px;padding:14px" id="reqBtn">Request</button>
+</section>
+
+<section class="view" id="v-learn">
+  <div class="card"><h2>Learn. Create. Master Your Art.</h2><span class="mut">Explore tutorials, improve your skills, and grow as an artist.</span></div>
+  <div class="split">
+    <div><h2>Popular Tutorials</h2><div id="tuts"></div></div>
+    <div><div class="vid" id="player"><span class="mut">Select a tutorial to preview its video.</span></div></div>
+  </div>
+  <h2 style="margin-top:24px">Choose your style</h2>
+  <div class="row" id="styles"></div>
+</section>
+
+<section class="view" id="v-pricing">
+  <h2 style="text-align:center">Choose Your Favorite Plan</h2>
+  <p class="mut" style="text-align:center">Pick the plan that matches your passion and grow your art without limits.</p>
+  <div class="row" style="justify-content:center"><button class="btn" id="billBtn">Switch to Yearly</button></div>
+  <div class="plans" id="plans"></div>
+</section>
+
+<section class="view" id="v-about">
+  <div class="card"><h2>About Diafy</h2>
+    <p>Diafy is a creative platform where artists can learn, create, and earn through their passion for art. We bring together a community of artists and clients in one space, making creativity more accessible for everyone.</p>
+    <h2>Our Mission</h2>
+    <p class="mut">Easy-to-follow learning resources · A space to showcase creativity · Opportunities to earn through commissions.</p>
+    <h2>What We Offer</h2>
+    <p class="mut">Learning Hub · Creative Space · Commission System connecting artists with clients.</p></div>
+</section>
+
+<section class="view" id="v-profile">
+  <div class="card row"><div style="width:90px;height:90px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#888;font-size:2.4rem">☺</div>
+    <div><h2>@<span class="uname">Artist</span></h2><span class="mut">Beginner</span></div></div>
+  <div class="tabs" id="ptabs"></div>
+  <div class="card" id="pbody"></div>
+</section>
+</main>
+
+<div class="modal" id="mOk"><div class="box glass-box" style="text-align:center"><h2 id="okTitle">Login Successful!</h2><div class="ok">✓</div><button class="btn" id="okBtn">OK</button></div></div>
+
+<div class="modal" id="mPay"><div class="box">
+  <h2>Payment details</h2>
+  <div class="row"><button class="btn" data-m="Card">Card</button><button class="btn" data-m="PayPal">PayPal</button><button class="btn" data-m="GCash">GCash</button></div>
+  <div id="cardF" style="margin-top:12px"><label>Card number</label><input id="cNum" placeholder="1234 2345 3234 23 23">
+    <label>Card holder name</label><input id="cName"><div class="row"><div style="flex:1"><label>Expiry</label><input id="cExp" placeholder="MM/YY"></div><div style="flex:1"><label>CVV</label><input id="cCvv" placeholder="123"></div></div></div>
+  <p>Total: <b id="payTotal"></b></p>
+  <button class="btn" style="background:#14122e;width:100%" id="payBtn">Pay now</button>
+</div></div>
+
+<div class="modal" id="mRcpt"><div class="box" style="text-align:center">
+  <h2 style="color:#1a7bd9">PAYMENT SUCCESSFUL!</h2>
+  <p>Company: <b>DIAFY</b><br>Payment method: <b id="rcM"></b><br>Total amount: <b id="rcT"></b></p>
+  <button class="btn" style="background:#1a7bd9;border-color:#1a7bd9" id="rcBtn">Back to DIAFY</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -11,8 +11,13 @@ const ARTISTS = [
   { n: "Wassily Kandinsky", s: "Abstract", p: 45, d: 2, r: 4, c: "#8a3dff" }
 ];
 const FEATURED = [["Edvard Munch","The Scream","#d9622b"],["Johannes Vermeer","Girl with a Pearl Earring","#1f3d6e"],["Gustav Klimt","The Kiss","#c9a227"]];
-const TUTS = ["How to Shade Properly","Color Theory Basics","Sketching Faces","Digital Brush Setup"];
-const VIDEOS = {}; // add later: VIDEOS["How to Shade Properly"] = "videos/shading.mp4";
+const VIDEOS = {
+  "How to Shade Properly": "videos/shading.mp4",
+  "Color Theory Basics": "videos/color-theory.mp4",
+  "Master These 4": "videos/master-these-4.mp4",
+  "A Gentle Start": "videos/a-gentle.mp4"
+};
+const TUTS = Object.keys(VIDEOS);
 const STYLES = [["Drawing","#f2d13b"],["Digital Art","#4ab3ff"],["Painting","#52c26a"],["Character Design","#ff8fb3"],["Animation","#ff4a4a"]];
 const PLANS = [
   ["Basic", 0, ["Upload up to 5 artworks","Access basic tutorials","Apply for commissions"]],
@@ -130,7 +135,9 @@ function renderLearn() {
 }
 function playVideo(title) {
   const src = VIDEOS[title], box = $("#player");
-  box.innerHTML = src ? `<video controls src="${src}"></video>` : `<div><b>${title}</b><br><span class="mut">Video coming soon</span></div>`;
+  if (!src) { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video coming soon</span></div>`; return; }
+  box.innerHTML = `<video controls playsinline preload="metadata" src="${src}"></video>`;
+  box.querySelector("video").onerror = () => { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video not found. Check the file name in the videos folder.</span></div>`; };
 }
 document.addEventListener("click", e => {
   if (e.target.dataset.t) playVideo(e.target.dataset.t);

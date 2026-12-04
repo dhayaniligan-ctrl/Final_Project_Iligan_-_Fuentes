@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], reqs: [], posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
+const state = { user: null, favs: new Set(), tx: [], answers: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -10,7 +10,11 @@ const ARTISTS = [
   { n: "Leonardo Da Vinci", s: "Portrait", p: 100, d: 5, r: 5, c: "#8a6a34" },
   { n: "Pablo Picasso", s: "Cubism", p: 80, d: 4, r: 4, c: "#a1472f" },
   { n: "Claude Monet", s: "Impressionism", p: 55, d: 3, r: 4, c: "#6a9ec8" },
-  { n: "Wassily Kandinsky", s: "Abstract", p: 45, d: 2, r: 4, c: "#8a3dff" }
+  { n: "Wassily Kandinsky", s: "Abstract", p: 45, d: 2, r: 4, c: "#8a3dff" },
+  { n: "Rembrandt", s: "Portrait", p: 90, d: 5, r: 5, c: "#6b4a2b" },
+  { n: "Frida Kahlo", s: "Self-Portrait", p: 70, d: 4, r: 5, c: "#b0344f" },
+  { n: "Georgia O’Keeffe", s: "Modernism", p: 50, d: 3, r: 4, c: "#c0688a" },
+  { n: "Katsushika Hokusai", s: "Woodblock Print", p: 40, d: 2, r: 5, c: "#1f5f8b" }
 ];
 const FEATURED = [["Edvard Munch","The Scream","scream"],["Johannes Vermeer","The Girl With the Pearl Earring","pearl-earring"],["Gustav Klimt","The Kiss","the-kiss"]];
 const MSGSUB = ["Hi! Are you available for a commission?","Loved your latest artwork!","Can we talk about my request?","Sent you a reference photo."];
@@ -19,7 +23,12 @@ const PEOPLE_POSTS = [
   { n: "Jared Cruz", t: "Need a logo for my small coffee business.", b: "₱800 – ₱2,000", at: "2026-12-03T16:40" },
   { n: "Alyssa Reyes", t: "Who can sketch a black and white family portrait as a Christmas gift?", b: "₱100 – ₱300", at: "2026-12-02T20:05" },
   { n: "Paolo Dizon", t: "Looking for a fantasy character illustration with a detailed background.", b: "₱2,000+", at: "2026-12-01T13:22" },
-  { n: "Trisha Lim", t: "Need a digital painting of the sunset at Samal Island for my room.", b: "₱800 – ₱2,000", at: "2026-11-30T10:48" }
+  { n: "Trisha Lim", t: "Need a digital painting of the sunset at Samal Island for my room.", b: "₱800 – ₱2,000", at: "2026-11-30T10:48" },
+  { n: "Rico Manalo", t: "Need a mural design for our school org room.", b: "₱2,000+", at: "2026-11-29T15:12" },
+  { n: "Denise Uy", t: "Looking for cute sticker art of my two dogs.", b: "₱300 – ₱800", at: "2026-11-28T08:30" },
+  { n: "Carlo Mendoza", t: "Who can draw a comic-style portrait of my barkada?", b: "₱800 – ₱2,000", at: "2026-11-27T19:55" },
+  { n: "Janine Flores", t: "Need an invitation illustration for a debut party.", b: "₱300 – ₱800", at: "2026-11-26T12:04" },
+  { n: "Marco Villanueva", t: "Looking for a pencil sketch of my grandparents.", b: "₱100 – ₱300", at: "2026-11-25T17:21" }
 ];
 const VIDEOS = {
   "How to Shade Properly": "videos/shading.mp4",
@@ -251,7 +260,7 @@ $("#reqBtn").onclick = () => {
   const bad = need.find(s => !$(s).value.trim());
   if (bad) { $(bad).focus(); return toast("Please fill in all required fields"); }
   if (!/^\S+@\S+\.\S+$/.test($("#rEmail").value)) return toast("Enter a valid email");
-  state.pending = { title: $("#rTitle").value, artist: $("#rArtist").value, amount: +$("#rBudget").value };
+  state.pending = { title: $("#rTitle").value, artist: $("#rArtist").value, desc: $("#rDesc").value.trim(), amount: +$("#rBudget").value };
   $("#payTotal").textContent = peso(state.pending.amount); open("#mPay");
 };
 $$("#mPay [data-m]").forEach(b => b.onclick = () => {
@@ -266,12 +275,11 @@ $("#payBtn").onclick = () => {
     if (!/^\d{3,4}$/.test($("#cCvv").value)) return toast("Check the CVV");
   }
   const p = state.pending;
-  state.tx.push(`${p.title} · ${state.method} · ${peso(p.amount)}`);
-  state.reqs.push(`${p.title} (${p.artist}) – Pending`);
+  state.tx.unshift({ title: p.title, artist: p.artist, amount: p.amount, desc: p.desc, method: state.method, at: new Date().toISOString() });
   $("#rcM").textContent = state.method; $("#rcT").textContent = peso(p.amount);
   close("#mPay"); open("#mRcpt");
 };
-$("#rcBtn").onclick = () => { close("#mRcpt"); goTab("Requests"); };
+$("#rcBtn").onclick = () => { close("#mRcpt"); goTab("Transactions"); };
 
 /* ---------- learn ---------- */
 function renderLearn() {
@@ -324,34 +332,115 @@ $("#plansPop").onclick = e => { if (e.target.id === "plansPop") closePlans(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePlans(); });
 document.addEventListener("click", e => { if (e.target.dataset.plan) toast(e.target.dataset.plan + (state.yearly ? " yearly" : " monthly") + " plan selected"); });
 
+/* ---------- sample data ---------- */
+const SAMPLE_POSTS = ["Looking for someone to paint a mountain landscape for our living room.", "Need a minimalist logo for a school project.", "Who can draw my cat as a royal portrait?", "Looking for a watercolor bouquet for a gift.", "Need character art for a short comic.", "Can someone sketch a vintage jeepney?", "Looking for a poster design for our class event.", "Need a digital portrait for my profile.", "Who can paint a beach sunset on canvas?", "Looking for sticker designs with food characters."]
+  .map((t, i) => ({ id: i + 1, t, at: `2026-11-${23 - i * 2 < 10 ? "0" : ""}${23 - i * 2}T14:00` }));
+const SAMPLE_FAVS = ["The Scream", "The Girl With the Pearl Earring", "The Kiss", "Mona Lisa", "The Starry Night", "Water Lilies", "Woman with a Parasol", "Frida Kahlo", "Bob Ross", "Katsushika Hokusai"];
+const SAMPLE_TX = [["Family portrait","Leonardo Da Vinci",2000,"GCash"],["Mountain view","Bob Ross",800,"Card"],["Night sky canvas","Vincent Van Gogh",800,"PayPal"],["Garden painting","Claude Monet",800,"GCash"],["Abstract poster","Wassily Kandinsky",300,"Card"],["Cubist avatar","Pablo Picasso",300,"GCash"],["Pencil portrait","Rembrandt",100,"PayPal"],["Self-portrait study","Frida Kahlo",300,"Card"],["Flower close-up","Georgia O’Keeffe",800,"GCash"],["Wave print","Katsushika Hokusai",100,"Card"]]
+  .map((x, i) => ({ title: x[0], artist: x[1], amount: x[2], method: x[3], desc: "Sample commission payment.", status: "Completed", at: `2026-11-${20 - i}T10:30` }));
+const LESSONS = [["Drawing Basics – Shading Techniques","Drawing","Use light and shadow to give a drawing depth and form."],["How to Shade Properly","Drawing","Control pencil pressure and blend smooth gradients."],["Color Theory Basics","Painting","Understand the color wheel, contrast and harmony."],["A Gentle Start","Beginner","Warm-up exercises for building confidence with lines."],["Perspective Made Simple","Drawing","Draw rooms and streets using one and two vanishing points."],["Anatomy for Beginners","Character Design","Block out the human figure with simple shapes."],["Watercolor Washes","Painting","Lay flat and graded washes without hard edges."],["Digital Brushes 101","Digital Art","Pick the right brush for sketching, inking and coloring."],["Designing a Character","Character Design","Use silhouette and color to show personality."],["Your First Animation","Animation","Animate a bouncing ball with timing and spacing."]];
+
 /* ---------- profile ---------- */
 const TABS = ["Uploads", "Requests", "Learnt", "Favorited", "Transactions"];
+const ART_INFO = {
+  "Mona Lisa": { by: "Leonardo Da Vinci", when: "c. 1503–1519", img: "monalisa", d: "A seated woman with a faint smile before a hazy landscape, painted with very soft shading." },
+  "The Starry Night": { by: "Vincent Van Gogh", when: "1889", img: "starry", d: "A swirling night sky over a quiet village, painted while Van Gogh stayed in Saint-Rémy." },
+  "Water Lilies": { by: "Claude Monet", when: "c. 1896–1926", img: "flower", d: "Part of a long series showing the lily pond in Monet’s garden at Giverny." },
+  "Woman with a Parasol": { by: "Claude Monet", when: "1875", img: "umbrella", d: "Monet’s wife and son on a breezy hillside, painted with quick, bright strokes." },
+  "The Scream": { by: "Edvard Munch", when: "1893", img: "scream", d: "A figure on a bridge holds its face under a swirling orange sky. It is one of the best-known images of anxiety in art." },
+  "The Girl With the Pearl Earring": { by: "Johannes Vermeer", when: "c. 1665", img: "pearl-earring", d: "A girl in a blue and yellow headscarf glances over her shoulder, with soft light catching her face and the pearl." },
+  "The Kiss": { by: "Gustav Klimt", when: "1907–1908", img: "the-kiss", d: "An embracing couple wrapped in patterned robes, painted with gold leaf during Klimt’s Golden Period." }
+};
+const ARTIST_INFO = {
+  "Bob Ross": ["1942–1995", "American painter known for calm landscapes and the TV show The Joy of Painting."],
+  "Vincent Van Gogh": ["1853–1890", "Dutch painter known for bold color and expressive brushwork, including The Starry Night."],
+  "Leonardo Da Vinci": ["1452–1519", "Italian Renaissance artist and inventor who painted the Mona Lisa."],
+  "Pablo Picasso": ["1881–1973", "Spanish artist and co-founder of Cubism."],
+  "Claude Monet": ["1840–1926", "French painter and a founder of Impressionism, known for his water lilies."],
+  "Wassily Kandinsky": ["1866–1944", "Russian-born painter and a pioneer of abstract art."],
+  "Rembrandt": ["1606–1669", "Dutch master of portraits and dramatic light and shadow."],
+  "Frida Kahlo": ["1907–1954", "Mexican painter known for her vivid self-portraits."],
+  "Georgia O’Keeffe": ["1887–1986", "American modernist known for large flower paintings and desert landscapes."],
+  "Katsushika Hokusai": ["1760–1849", "Japanese artist who made the woodblock print The Great Wave off Kanagawa."]
+};
+const INCOMING = [
+  { id: "r1", n: "Bea Navarro", title: "Couple portrait", t: "Can you paint me and my partner for our anniversary? Warm colors, please.", b: "₱800 – ₱2,000", at: "2026-12-04T14:10", due: "Dec 20, 2026" },
+  { id: "r2", n: "Kevin Tan", title: "Gaming avatar", t: "I need an anime-style avatar for my streaming page.", b: "₱300 – ₱800", at: "2026-12-03T11:25", due: "Dec 12, 2026" },
+  { id: "r3", n: "Nicole Ramos", title: "Pet sketch", t: "Could you sketch my dog from a photo? Black and white is fine.", b: "₱100 – ₱300", at: "2026-12-01T18:45", due: "Dec 10, 2026" },
+  { id: "r4", n: "Leo Garcia", title: "Band poster", t: "We need a poster for our gig. Bold colors and a retro feel.", b: "₱800 – ₱2,000", at: "2026-11-30T09:10", due: "Dec 15, 2026" },
+  { id: "r5", n: "Faith Aquino", title: "Birthday portrait", t: "A digital portrait of my mom for her birthday.", b: "₱300 – ₱800", at: "2026-11-29T20:32", due: "Dec 18, 2026" },
+  { id: "r6", n: "Ian Bautista", title: "Shop logo", t: "A simple logo for my online thrift shop.", b: "₱800 – ₱2,000", at: "2026-11-28T13:47", due: "Dec 14, 2026" },
+  { id: "r7", n: "Sofia Ramos", title: "Book cover", t: "I need cover art for my short story collection.", b: "₱2,000+", at: "2026-11-27T10:05", due: "Jan 8, 2027" },
+  { id: "r8", n: "Gab Torres", title: "Chibi characters", t: "Chibi versions of me and three friends.", b: "₱300 – ₱800", at: "2026-11-26T16:18", due: "Dec 22, 2026" },
+  { id: "r9", n: "Hannah Sy", title: "House painting", t: "Can you paint our family house from a photo?", b: "₱800 – ₱2,000", at: "2026-11-25T08:52", due: "Dec 23, 2026" },
+  { id: "r10", n: "Noel Castillo", title: "Tattoo design", t: "Looking for a line art design of an eagle.", b: "₱100 – ₱300", at: "2026-11-24T21:40", due: "Dec 11, 2026" }
+];
+const infoCard = ({ cover, title, meta, desc, tag, actions }) => `<article class="icard">${cover || ""}<div class="ibody">
+  ${tag ? `<span class="price-tag">${esc(tag)}</span>` : ""}<h3>${esc(title)}</h3><small>${meta.map(esc).join("<br>")}</small><p>${esc(desc)}</p>
+  ${actions ? `<div class="acts">${actions}</div>` : ""}</div></article>`;
+const cover = (img, color, label) => `<div class="icover" style="background:linear-gradient(160deg,${color},#14122e)">${img ? `<img class="${label ? "icon" : ""}" src="images/${img}.png" alt="" onerror="this.remove()">` : ""}${label ? `<b>${label}</b>` : ""}</div>`;
+function favCard(f) {
+  const remove = `<button class="chip r" data-unfav="${esc(f)}">Remove</button>`;
+  const art = ART_INFO[f], a = ARTISTS.find(x => x.n === f), s = ART_STYLES.find(x => x.n === f);
+  if (art) return infoCard({ cover: cover(art.img, "#5a3d7a"), title: f, meta: ["Artist: " + art.by, "Created: " + art.when], desc: art.d, actions: remove });
+  if (a) return infoCard({ cover: cover("profile", a.c, a.s), title: f, meta: ["Lived: " + ARTIST_INFO[f][0], `Price: $${a.p}–$${a.p * 2} · Delivery ${a.d}–${a.d + 1} days`], desc: ARTIST_INFO[f][1], actions: `<button class="chip g" data-chat="${f}">Message</button>${remove}` });
+  if (s) return infoCard({ title: f, tag: s.price, meta: ["Commission style"], desc: s.f.join(" · "), actions: remove });
+  return infoCard({ title: f, meta: ["Saved item"], desc: "", actions: remove });
+}
+function requestCard(r) {
+  const status = state.answers[r.id];
+  return infoCard({ title: r.title, tag: r.b, meta: ["From: " + r.n, "Sent: " + when(r.at), "Needed by: " + r.due], desc: r.t,
+    actions: (status ? `<span class="status ${status}">${status}</span>` : `<button class="chip g" data-answer="Accepted" data-id="${r.id}">Accept</button><button class="chip r" data-answer="Declined" data-id="${r.id}">Decline</button>`)
+      + `<button class="chip y" data-chat="${r.n}">Message</button>` });
+}
+function txCard(x) {
+  if (typeof x === "string") return infoCard({ title: x, meta: ["Payment"], desc: "" });
+  return infoCard({ title: x.title, tag: peso(x.amount), meta: ["Artist: " + x.artist, "Paid: " + when(x.at), "Method: " + x.method], desc: x.desc, actions: `<span class="status ${x.status || "Pending"}">${x.status || "Pending"}</span>` });
+}
 function renderProfile(tab) {
   state.tab = tab;
   $("#ptabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("");
-  const data = {
-    Uploads: ["No uploads yet."], Requests: [...state.posts.map(p => p.t + " (feed post)"), ...state.reqs], Learnt: ["Drawing Basics – Shading Techniques ✔"],
-    Favorited: [...state.favs], Transactions: state.tx
-  }[tab];
-  $("#pbody").innerHTML = data.length ? data.map(d => `<p>${esc(d)}</p>`).join("") : `<p class="mut">Nothing here yet.</p>`;
+  const cards = {
+    Uploads: () => state.posts.map(myPost),
+    Requests: () => INCOMING.map(requestCard),
+    Learnt: () => LESSONS.map((l, i) => infoCard({ cover: cover("", `hsl(${i * 36},45%,40%)`, "✔ Completed"), title: l[0], meta: ["Category: " + l[1]], desc: l[2], actions: `<a class="chip y" href="#learn">More tutorials</a>` })),
+    Favorited: () => [...state.favs].map(favCard),
+    Transactions: () => state.tx.map(txCard)
+  }[tab]();
+  const empty = { Uploads: "No uploads yet. Post a request on the commission feed.", Favorited: "No favorites yet. Tap a heart to save one.", Transactions: "No transactions yet." }[tab];
+  $("#pbody").className = cards.length ? (tab === "Uploads" ? "ulist" : "cgrid") : "card";
+  $("#pbody").innerHTML = cards.join("") || `<p class="mut">${empty || "Nothing here yet."}</p>`;
+  paintAvatars();
 }
-document.addEventListener("click", e => { if (e.target.dataset.tab) renderProfile(e.target.dataset.tab); });
+document.addEventListener("click", e => {
+  const d = e.target.dataset;
+  if (d.tab) renderProfile(d.tab);
+  if (d.unfav) { state.favs.delete(d.unfav); saveData(); renderDashboard(); renderArtists(); renderProfile("Favorited"); }
+  if (d.answer) { state.answers[d.id] = d.answer; saveData(); renderProfile("Requests"); toast("Request " + d.answer.toLowerCase()); }
+});
 
 /* ---------- saved data (kept in this browser, per username) ---------- */
-const seedChats = () => MSGS.map((n, i) => ({ n, m: [{ me: false, t: MSGSUB[i], at: null }] }));
+const MORE_CHATS = [["Mika Santos","Hi! Did you see my portrait request?"],["Jared Cruz","Can you send a sample logo?"],["Alyssa Reyes","How long will a sketch take?"],["Bea Navarro","I can send our photo tonight."],["Kevin Tan","Do you draw anime avatars?"],["Nicole Ramos","Here is my dog’s name: Mochi."]];
+const seedChats = () => [...MSGS.map((n, i) => [n, MSGSUB[i]]), ...MORE_CHATS].map(([n, t]) => ({ n, m: [{ me: false, t, at: null }] }));
 function loadData() {
   let d = {};
   try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
-  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.reqs = d.reqs || [];
+  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.answers = d.answers || {};
   state.posts = d.posts || []; state.chats = d.chats || seedChats(); state.avatar = d.avatar || "";
+  if (!d.seeded) {
+    state.posts.push(...SAMPLE_POSTS.map(p => ({ ...p })));
+    state.favs = new Set([...state.favs, ...SAMPLE_FAVS]);
+    state.tx.push(...SAMPLE_TX);
+    state.chats.push(...seedChats().filter(s => !state.chats.some(c => c.n === s.n)));
+  }
   state.editing = null; state.tab = null;
   $$(".postIn").forEach(i => i.value = "");
-  renderDashboard(); renderArtists(); renderFeed(); renderMsgs();
+  renderDashboard(); renderArtists(); renderFeed(); renderMsgs(); saveData();
 }
 function saveData() {
   if (!state.user) return;
-  const { tx, reqs, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, reqs, posts, chats, avatar })); } catch (e) {}
+  const { tx, answers, posts, chats, avatar } = state;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, answers, posts, chats, avatar, seeded: true })); } catch (e) {}
 }
 
 /* ---------- avatars ---------- */
@@ -373,20 +462,23 @@ $("#avFile").onchange = e => {
 
 /* ---------- commission feed ---------- */
 const when = at => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-function renderFeed() {
-  const mine = state.posts.map(p => {
-    const editing = state.editing === p.id;
-    return `<article class="card2 post-item">
+function myPost(p) {
+  const editing = state.editing === p.id;
+  return `<article class="card2 post-item">
       <header>${myAvatar()}<div><b class="uname">${esc(state.user || "")}</b><small>${when(p.at)}${p.edited ? " · edited" : ""}</small></div></header>
       ${editing ? `<textarea class="editIn" rows="3" maxlength="500">${esc(p.t)}</textarea>` : `<p>${esc(p.t)}</p>`}
       <div class="acts">${editing ? `<button class="chip g" data-save="${p.id}">Save</button><button class="chip" data-cancel>Cancel</button>`
         : `<button class="chip y" data-edit="${p.id}">Edit</button><button class="chip r" data-del="${p.id}">Delete</button>`}</div></article>`;
-  }).join("");
-  const others = PEOPLE_POSTS.map(p => `<article class="card2 post-item">
+}
+function renderFeed() {
+  const mine = state.posts.map(p => ({ at: p.at, html: myPost(p) }));
+  const others = PEOPLE_POSTS.map(p => ({ at: p.at, html: `<article class="card2 post-item">
       <header>${avatar(p.n)}<div><b>${p.n}</b><small>${when(p.at)}</small></div><span class="price-tag">${p.b}</span></header>
-      <p>${p.t}</p><div class="acts"><button class="chip g" data-chat="${p.n}" data-about="${p.t}">Message</button></div></article>`).join("");
-  $$(".feed").forEach(f => f.innerHTML = mine + others);
+      <p>${p.t}</p><div class="acts"><button class="chip g" data-chat="${p.n}" data-about="${p.t}">Message</button></div></article>` }));
+  const all = [...mine, ...others].sort((a, b) => new Date(b.at) - new Date(a.at)).map(x => x.html).join("");
+  $$(".feed").forEach(f => f.innerHTML = all);
   paintAvatars();
+  if ($("#v-profile").classList.contains("on")) renderProfile(state.tab || "Uploads");
 }
 function addPost(input) {
   const t = input.value.trim(); if (!t) return toast("Write your request first");

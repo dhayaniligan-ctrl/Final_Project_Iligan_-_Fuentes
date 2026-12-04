@@ -293,3 +293,21 @@ button.va:hover{text-decoration:underline}
 .bubble small{display:block;margin-top:4px;font-size:.58rem;opacity:.7}
 #chatForm{gap:8px;align-items:center;padding:12px;border-top:1px solid var(--line)}
 #chatForm input{margin:0;border-radius:999px;font-size:.78rem}
+
+/* ===== profile cards ===== */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.ulist .card2:last-child{margin-bottom:0}
+.icard{display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(12,8,40,.45);transition:transform .3s}
+.icard:hover{transform:translateY(-4px)}
+.icover{height:180px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;overflow:hidden}
+.icover img{width:100%;height:100%;object-fit:cover}
+.icover img.icon{width:auto;height:60px}
+.ibody{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:16px}
+.ibody h3{margin:8px 0 6px;font-family:"Josefin Sans",sans-serif;font-size:1.05rem}
+.ibody .price-tag+h3{margin-top:12px}
+.ibody small{color:var(--mut);font-size:.7rem;line-height:1.7}
+.ibody p{font-size:.8rem;line-height:1.55;overflow-wrap:anywhere}
+.ibody .acts{margin-top:auto;align-self:stretch;flex-wrap:wrap;align-items:center}
+.status{margin-right:auto;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.status.Accepted{color:#6ee07e}.status.Declined{color:#ff8b97}.status.Pending{color:var(--yel)}
+.status.Completed{color:#6ee07e}

@@ -86,6 +86,7 @@ function route() {
   markNav();
   if (v === "profile") { renderProfile(state.openTab || "Uploads"); state.openTab = null; }
   if (v === "pricing") renderStyleCards();
+  if (v === "learn") learnDefault();
   if (v === "analytics") renderAnalytics();
   if (v === "me") { $("#meForm").hidden = true; renderMe(); }
   window.scrollTo(0, 0);
@@ -407,13 +408,13 @@ const COURSES = {
 };
 let openedStyle = null;
 const lvStop = () => { const v = $("#lvPlayer video"); if (v) v.pause(); };
-function openStyle(name) {
+function openStyle(name, scroll = true) {
   const panel = $("#lvPanel"), c = COURSES[name];
   if (!c) return;
-  $$("#styles .btn").forEach(b => b.classList.toggle("on", b.dataset.s === name && openedStyle !== name));
-  lvStop();
-  if (openedStyle === name) { openedStyle = null; panel.hidden = true; return; }
+  $$("#styles .btn").forEach(b => b.classList.toggle("on", b.dataset.s === name));
+  if (openedStyle === name) { if (scroll) panel.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   openedStyle = name;
+  lvStop();
   const col = STYLES.find(s => s[0] === name)[1];
   $("#lvPlayer").hidden = true; $("#lvPlayer").innerHTML = "";
   $("#lvTitle").textContent = name + " tutorials";
@@ -425,8 +426,9 @@ function openStyle(name) {
       <div class="lv-th" style="background:linear-gradient(135deg,${col},#14122e)"><div class="lv-pl"><span>&#9203;</span></div><i class="lv-bd">Demo</i></div>
       <div class="lv-tx"><b>${d[0]}</b><p>${d[1]}</p></div></div>`).join("");
   panel.hidden = false;
-  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (scroll) panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+function learnDefault() { openedStyle = null; openStyle("Drawing", false); }
 function playLesson(key) {
   const [name, i] = key.split("|"), v = COURSES[name].vids[+i], box = $("#lvPlayer");
   $$("#lvGrid .lv-card").forEach(c => c.classList.toggle("on", c.dataset.lv === key));

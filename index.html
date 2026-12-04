@@ -114,8 +114,8 @@
         <img src="images/starry.png" alt="The Starry Night"></div>
       <div class="bar2" id="feedTop">Commission Feed</div>
       <div class="feed"></div>
-      <div class="row tools"><input id="q" placeholder="Search artist, artwork…"><select id="flt"></select>
-        <select id="sort"><option value="rating">Sort: Rating</option><option value="price">Sort: Price</option><option value="days">Sort: Delivery</option></select></div>
+      <div class="row tools"><input id="q" placeholder="Search artist, artwork…" aria-label="Search artists and artworks"><select id="flt" aria-label="Filter artists by style"></select>
+        <select id="sort" aria-label="Sort artists"><option value="rating">Sort: Rating</option><option value="price">Sort: Price</option><option value="days">Sort: Delivery</option></select></div>
       <div class="bar2">Artists Commission Cards</div>
       <div class="ag" id="artists"></div>
     </div>
@@ -134,19 +134,19 @@
   <div class="card"><h2>Request a Commission</h2><span class="mut">Tell the artist what you need and bring your idea to life.</span></div>
   <div class="split" style="grid-template-columns:1fr 1fr">
     <div class="card">
-      <label>Select artist</label><select id="rArtist"></select>
+      <label for="rArtist">Select artist</label><select id="rArtist"></select>
       <div class="row"><label><input type="radio" name="dt" value="physical" style="width:auto" checked> Physical</label>
       <label><input type="radio" name="dt" value="digital" style="width:auto"> Digital</label></div>
-      <label>Name</label><input id="rName"><label>Email</label><input id="rEmail" type="email">
-      <label>Contact number</label><input id="rPhone"><label>Project title</label><input id="rTitle">
-      <div id="addr"><label>Country</label><input id="rCountry" value="Philippines"><label>Region / Municipality / Barangay</label><input id="rRegion"></div>
+      <label for="rName">Name</label><input id="rName"><label for="rEmail">Email</label><input id="rEmail" type="email">
+      <label for="rPhone">Contact number</label><input id="rPhone"><label for="rTitle">Project title</label><input id="rTitle">
+      <div id="addr"><label for="rCountry">Country</label><input id="rCountry" value="Philippines"><label for="rRegion">Region / Municipality / Barangay</label><input id="rRegion"></div>
     </div>
     <div class="card">
-      <label>Type</label><input id="rType" placeholder="Portrait, logo…"><label>Style preference</label><input id="rStyle">
-      <label>Description</label><textarea id="rDesc" rows="4"></textarea>
-      <label>Reference file</label><input type="file" id="rFile">
-      <label>Estimated date</label><input type="date" id="rDate">
-      <label>Budget range</label>
+      <label for="rType">Type</label><input id="rType" placeholder="Portrait, logo…"><label for="rStyle">Style preference</label><input id="rStyle">
+      <label for="rDesc">Description</label><textarea id="rDesc" rows="4"></textarea>
+      <label for="rFile">Reference file</label><input type="file" id="rFile">
+      <label for="rDate">Estimated date</label><input type="date" id="rDate">
+      <label for="rBudget">Budget range</label>
       <select id="rBudget"><option value="100">₱100 – ₱300</option><option value="300">₱300 – ₱800</option><option value="800">₱800 – ₱2,000</option><option value="2000">₱2,000+</option></select>
     </div>
   </div>
@@ -210,7 +210,7 @@
       <div><label for="fSkills">Skills (separate with commas)</label><input id="fSkills" maxlength="150"></div>
     </div>
     <label for="fBio">About me</label><textarea id="fBio" rows="3" maxlength="300"></textarea>
-    <div class="row"><button class="chip g">Save</button><button class="chip" type="button" id="meCancel">Cancel</button></div>
+    <div class="row"><button class="chip g" type="submit">Save</button><button class="chip" type="button" id="meCancel">Cancel</button></div>
   </form>
   <div class="megrid">
     <aside>
@@ -221,8 +221,8 @@
       <div class="card2 composer"><span data-myav></span><input class="postIn" maxlength="500" placeholder="Post your commission request..."><button class="chip g" data-post>Post</button></div>
       <form class="card2" id="workForm">
         <h4>Add a work</h4>
-        <input id="wTitle" maxlength="60" placeholder="Artwork title"><input id="wDesc" maxlength="200" placeholder="Short description"><input id="wFile" type="file" accept="image/*">
-        <div class="acts"><button class="chip y">Add to timeline</button></div>
+        <input id="wTitle" aria-label="Artwork title" maxlength="60" placeholder="Artwork title"><input id="wDesc" aria-label="Short description" maxlength="200" placeholder="Short description"><input id="wFile" type="file" accept="image/*" aria-label="Artwork image file">
+        <div class="acts"><button class="chip y" type="submit">Add to timeline</button></div>
       </form>
       <h3 class="sec">My timeline</h3>
       <div class="row filters" id="meFilters"></div>
@@ -244,14 +244,14 @@
     <p class="plead">Choose the plan that matches your passion—and grow your art without limits.</p>
     <h3 id="billLabel"></h3>
     <div class="plans" id="plans"></div>
-    <div class="billrow"><button id="billBtn"></button></div>
+    <div class="billrow"><button id="billBtn">Yearly Plan</button></div>
   </div>
 </div>
 
 <div class="modal" id="mChat" role="dialog" aria-modal="true"><div class="chat">
   <div class="chead"><button id="chatBack" aria-label="All messages">&#8249;</button><span id="chatWho"></span><button id="chatClose" aria-label="Close">&times;</button></div>
   <div id="chatBody"></div>
-  <form id="chatForm"><input id="chatIn" maxlength="500" placeholder="Write a message..." autocomplete="off"><button class="chip g">Send</button></form>
+  <form id="chatForm"><input id="chatIn" maxlength="500" placeholder="Write a message..." autocomplete="off"><button class="chip g" type="submit">Send</button></form>
 </div></div>
 
 <div class="modal" id="mNotes" role="dialog" aria-modal="true"><div class="chat">

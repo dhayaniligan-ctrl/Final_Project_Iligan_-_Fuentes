@@ -311,3 +311,15 @@ button.va:hover{text-decoration:underline}
 .status{margin-right:auto;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .status.Accepted{color:#6ee07e}.status.Declined{color:#ff8b97}.status.Pending{color:var(--yel)}
 .status.Completed{color:#6ee07e}
+
+/* ===== grouped sections and uploads ===== */
+.sec{display:flex;align-items:center;gap:10px;margin:26px 0 12px;font-family:"Josefin Sans",sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:.95rem}
+.sec:first-child{margin-top:0}
+.sec span{background:#6a2ad9;border-radius:999px;padding:2px 10px;font-size:.7rem}
+.status.New{color:#8fd3ff}.status.Inprogress{color:var(--yel)}.status.Delivered{color:#6ee07e}
+.ibody .acts .status{flex-basis:100%}
+.pick{display:inline-block;text-transform:uppercase;letter-spacing:.1em}
+.icover.art-up{height:200px;position:relative;background:#0006}
+.icover.art-up img{object-fit:contain}
+.icover.art-up b{position:absolute;left:8px;bottom:8px;background:#14122e;border-radius:999px;padding:4px 10px;font-size:.65rem}
+.cgrid>p{grid-column:1/-1;margin:0}

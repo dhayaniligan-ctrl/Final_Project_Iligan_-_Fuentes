@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], answers: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
+const state = { user: null, favs: new Set(), tx: [], answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -338,6 +338,8 @@ const SAMPLE_POSTS = ["Looking for someone to paint a mountain landscape for our
 const SAMPLE_FAVS = ["The Scream", "The Girl With the Pearl Earring", "The Kiss", "Mona Lisa", "The Starry Night", "Water Lilies", "Woman with a Parasol", "Frida Kahlo", "Bob Ross", "Katsushika Hokusai"];
 const SAMPLE_TX = [["Family portrait","Leonardo Da Vinci",2000,"GCash"],["Mountain view","Bob Ross",800,"Card"],["Night sky canvas","Vincent Van Gogh",800,"PayPal"],["Garden painting","Claude Monet",800,"GCash"],["Abstract poster","Wassily Kandinsky",300,"Card"],["Cubist avatar","Pablo Picasso",300,"GCash"],["Pencil portrait","Rembrandt",100,"PayPal"],["Self-portrait study","Frida Kahlo",300,"Card"],["Flower close-up","Georgia O’Keeffe",800,"GCash"],["Wave print","Katsushika Hokusai",100,"Card"]]
   .map((x, i) => ({ title: x[0], artist: x[1], amount: x[2], method: x[3], desc: "Sample commission payment.", status: "Completed", at: `2026-11-${20 - i}T10:30` }));
+const SAMPLE_PENDING = [["Anniversary portrait","Leonardo Da Vinci",2000,"GCash"],["Forest landscape","Bob Ross",800,"Card"],["Sunflower study","Vincent Van Gogh",800,"GCash"],["Pond at dawn","Claude Monet",800,"PayPal"],["Color composition","Wassily Kandinsky",300,"GCash"],["Face in shapes","Pablo Picasso",300,"Card"],["Candlelight sketch","Rembrandt",100,"GCash"],["Floral self-portrait","Frida Kahlo",800,"PayPal"],["Desert bloom","Georgia O’Keeffe",300,"Card"],["Mountain print","Katsushika Hokusai",100,"GCash"]]
+  .map((x, i) => ({ title: x[0], artist: x[1], amount: x[2], method: x[3], desc: "Sample commission payment.", status: "Pending", at: `2026-12-0${3 - (i % 3)}T0${9 - (i % 5)}:15` }));
 const LESSONS = [["Drawing Basics – Shading Techniques","Drawing","Use light and shadow to give a drawing depth and form."],["How to Shade Properly","Drawing","Control pencil pressure and blend smooth gradients."],["Color Theory Basics","Painting","Understand the color wheel, contrast and harmony."],["A Gentle Start","Beginner","Warm-up exercises for building confidence with lines."],["Perspective Made Simple","Drawing","Draw rooms and streets using one and two vanishing points."],["Anatomy for Beginners","Character Design","Block out the human figure with simple shapes."],["Watercolor Washes","Painting","Lay flat and graded washes without hard edges."],["Digital Brushes 101","Digital Art","Pick the right brush for sketching, inking and coloring."],["Designing a Character","Character Design","Use silhouette and color to show personality."],["Your First Animation","Animation","Animate a bouncing ball with timing and spacing."]];
 
 /* ---------- profile ---------- */
@@ -387,36 +389,104 @@ function favCard(f) {
   if (s) return infoCard({ title: f, tag: s.price, meta: ["Commission style"], desc: s.f.join(" · "), actions: remove });
   return infoCard({ title: f, meta: ["Saved item"], desc: "", actions: remove });
 }
+/* ---------- requests sent to me: New > In progress > Delivered ---------- */
+const drafts = {};
+const stageOf = r => state.delivered[r.id] ? "Delivered" : state.answers[r.id] === "Accepted" ? "In progress" : state.answers[r.id] === "Declined" ? "Declined" : "New";
+const priceOf = r => +r.b.split("–")[0].replace(/\D/g, "");
 function requestCard(r) {
-  const status = state.answers[r.id];
-  return infoCard({ title: r.title, tag: r.b, meta: ["From: " + r.n, "Sent: " + when(r.at), "Needed by: " + r.due], desc: r.t,
-    actions: (status ? `<span class="status ${status}">${status}</span>` : `<button class="chip g" data-answer="Accepted" data-id="${r.id}">Accept</button><button class="chip r" data-answer="Declined" data-id="${r.id}">Decline</button>`)
-      + `<button class="chip y" data-chat="${r.n}">Message</button>` });
+  const stage = stageOf(r), done = state.delivered[r.id], draft = drafts[r.id], img = draft || (done && done.img);
+  const btn = (act, label, color) => `<button class="chip ${color}" data-req="${act}" data-id="${r.id}">${label}</button>`;
+  const pick = label => `<label class="chip g pick">${label}<input type="file" accept="image/*" data-art="${r.id}" hidden></label>`;
+  const actions = {
+    "New": btn("accept", "Accept", "g") + btn("decline", "Decline", "r"),
+    "In progress": draft ? btn("send", "Send to client", "g") + pick("Change") + btn("discard", "Discard", "r") : pick("Upload artwork") + btn("reset", "Cancel job", "r"),
+    "Delivered": draft ? btn("send", "Send new version", "g") + btn("discard", "Discard", "r") : pick("Replace artwork"),
+    "Declined": btn("reset", "Restore", "g")
+  }[stage];
+  const meta = ["From: " + r.n, "Sent: " + when(r.at), "Needed by: " + r.due];
+  if (done) meta.push("Delivered: " + when(done.at));
+  return infoCard({ cover: img ? `<div class="icover art-up"><img src="${img}" alt="Artwork for ${esc(r.title)}">${draft ? "<b>Preview · not sent yet</b>" : ""}</div>` : "",
+    title: r.title, tag: r.b, meta, desc: r.t,
+    actions: `<span class="status ${stage.replace(" ", "")}">${stage}</span>${actions}<button class="chip y" data-chat="${r.n}">Message</button>` });
 }
-function txCard(x) {
-  if (typeof x === "string") return infoCard({ title: x, meta: ["Payment"], desc: "" });
-  return infoCard({ title: x.title, tag: peso(x.amount), meta: ["Artist: " + x.artist, "Paid: " + when(x.at), "Method: " + x.method], desc: x.desc, actions: `<span class="status ${x.status || "Pending"}">${x.status || "Pending"}</span>` });
+const section = (title, cards, empty) => `<h3 class="sec">${title} <span>${cards.length}</span></h3><div class="cgrid">${cards.join("") || `<p class="mut">${empty}</p>`}</div>`;
+const requestSections = () => [["New", "No new requests."], ["In progress", "Accept a request to start working on it."], ["Delivered", "Artwork you send will appear here."], ["Declined", "No declined requests."]]
+  .map(([s, empty]) => section(s, INCOMING.filter(r => stageOf(r) === s).map(requestCard), empty)).join("");
+$("#pbody").addEventListener("change", e => {
+  const id = e.target.dataset.art, file = id && e.target.files[0]; if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    drafts[id] = c.toDataURL("image/jpeg", .8); URL.revokeObjectURL(url); renderProfile("Requests");
+  };
+  img.onerror = () => toast("Please choose an image file (JPG or PNG)");
+  img.src = url;
+});
+function handleRequest(act, id) {
+  const r = INCOMING.find(x => x.id === id);
+  let msg;
+  if (act === "accept") { state.answers[id] = "Accepted"; msg = "Request accepted. It is now in progress."; }
+  if (act === "decline") { state.answers[id] = "Declined"; msg = "Request declined"; }
+  if (act === "reset") { if (state.answers[id] === "Accepted" && !confirm("Cancel this job?")) return; delete state.answers[id]; delete drafts[id]; msg = "Moved back to New"; }
+  if (act === "discard") { delete drafts[id]; msg = "Upload discarded"; }
+  if (act === "send") {
+    const before = state.delivered[id];
+    state.delivered[id] = { img: drafts[id], at: new Date().toISOString() };
+    if (!saveData()) { before ? state.delivered[id] = before : delete state.delivered[id]; return toast("Browser storage is full. Try a smaller image."); }
+    delete drafts[id];
+    let c = state.chats.find(x => x.n === r.n);
+    if (!c) state.chats.unshift(c = { n: r.n, m: [] });
+    c.m.push({ me: true, t: `Your commission "${r.title}" is ready. I have uploaded the artwork.`, at: new Date().toISOString() });
+    renderMsgs(); msg = "Artwork sent to " + r.n;
+  }
+  saveData(); renderProfile("Requests"); toast(msg);
 }
+
+/* ---------- transactions: Pending and Completed ---------- */
+function txCard(x, i) {
+  if (typeof x === "string") x = { title: x, artist: "—", amount: 0, method: "—", at: null };
+  const done = x.status === "Completed";
+  return infoCard({ title: x.title, tag: x.amount ? peso(x.amount) : "", meta: ["You paid", "Artist: " + x.artist, ...(x.at ? ["Date: " + when(x.at)] : []), "Method: " + x.method], desc: x.desc || "",
+    actions: `<span class="status ${done ? "Completed" : "Pending"}">${done ? "Completed" : "Pending"}</span>${done ? "" : `<button class="chip g" data-received="${i}">Mark as received</button>`}` });
+}
+function earnCard(r) {
+  const done = state.delivered[r.id];
+  return infoCard({ title: r.title, tag: peso(priceOf(r)), meta: ["You earn", "Client: " + r.n, done ? "Delivered: " + when(done.at) : "Needed by: " + r.due], desc: r.t,
+    actions: `<span class="status ${done ? "Completed" : "Pending"}">${done ? "Completed" : "Pending"}</span>${done ? "" : `<button class="chip y" data-tab="Requests">Upload artwork</button>`}` });
+}
+function txSections() {
+  const isDone = x => x.status === "Completed";
+  const list = done => [
+    ...INCOMING.filter(r => stageOf(r) === (done ? "Delivered" : "In progress")).map(earnCard),
+    ...state.tx.map((x, i) => isDone(x) === done ? txCard(x, i) : "").filter(Boolean)
+  ];
+  return section("Pending", list(false), "Nothing pending.") + section("Completed", list(true), "Nothing completed yet.");
+}
+
 function renderProfile(tab) {
   state.tab = tab;
   $("#ptabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("");
   const cards = {
     Uploads: () => state.posts.map(myPost),
-    Requests: () => INCOMING.map(requestCard),
+    Requests: requestSections,
     Learnt: () => LESSONS.map((l, i) => infoCard({ cover: cover("", `hsl(${i * 36},45%,40%)`, "✔ Completed"), title: l[0], meta: ["Category: " + l[1]], desc: l[2], actions: `<a class="chip y" href="#learn">More tutorials</a>` })),
     Favorited: () => [...state.favs].map(favCard),
-    Transactions: () => state.tx.map(txCard)
+    Transactions: txSections
   }[tab]();
   const empty = { Uploads: "No uploads yet. Post a request on the commission feed.", Favorited: "No favorites yet. Tap a heart to save one.", Transactions: "No transactions yet." }[tab];
-  $("#pbody").className = cards.length ? (tab === "Uploads" ? "ulist" : "cgrid") : "card";
-  $("#pbody").innerHTML = cards.join("") || `<p class="mut">${empty || "Nothing here yet."}</p>`;
+  const grouped = typeof cards === "string";
+  $("#pbody").className = grouped ? "" : cards.length ? (tab === "Uploads" ? "ulist" : "cgrid") : "card";
+  $("#pbody").innerHTML = grouped ? cards : cards.join("") || `<p class="mut">${empty || "Nothing here yet."}</p>`;
   paintAvatars();
 }
 document.addEventListener("click", e => {
   const d = e.target.dataset;
   if (d.tab) renderProfile(d.tab);
   if (d.unfav) { state.favs.delete(d.unfav); saveData(); renderDashboard(); renderArtists(); renderProfile("Favorited"); }
-  if (d.answer) { state.answers[d.id] = d.answer; saveData(); renderProfile("Requests"); toast("Request " + d.answer.toLowerCase()); }
+  if (d.req) handleRequest(d.req, d.id);
+  if (d.received) { const x = state.tx[+d.received]; if (typeof x === "object") { x.status = "Completed"; saveData(); renderProfile("Transactions"); toast("Marked as received"); } }
 });
 
 /* ---------- saved data (kept in this browser, per username) ---------- */
@@ -425,7 +495,8 @@ const seedChats = () => [...MSGS.map((n, i) => [n, MSGSUB[i]]), ...MORE_CHATS].m
 function loadData() {
   let d = {};
   try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
-  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.answers = d.answers || {};
+  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.answers = d.answers || {}; state.delivered = d.delivered || {};
+  Object.keys(drafts).forEach(k => delete drafts[k]);
   state.posts = d.posts || []; state.chats = d.chats || seedChats(); state.avatar = d.avatar || "";
   if (!d.seeded) {
     state.posts.push(...SAMPLE_POSTS.map(p => ({ ...p })));
@@ -433,14 +504,16 @@ function loadData() {
     state.tx.push(...SAMPLE_TX);
     state.chats.push(...seedChats().filter(s => !state.chats.some(c => c.n === s.n)));
   }
+  if (!d.seededPending) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
   state.editing = null; state.tab = null;
   $$(".postIn").forEach(i => i.value = "");
   renderDashboard(); renderArtists(); renderFeed(); renderMsgs(); saveData();
 }
 function saveData() {
   if (!state.user) return;
-  const { tx, answers, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, answers, posts, chats, avatar, seeded: true })); } catch (e) {}
+  const { tx, answers, delivered, posts, chats, avatar } = state;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
+  } catch (e) { return false; }
 }
 
 /* ---------- avatars ---------- */

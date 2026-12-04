@@ -398,3 +398,5 @@ button.note.new{background:rgba(255,59,78,.16);border-left:3px solid #ff3b4e}
 .pbtn{display:block;min-width:150px;margin:26px auto 0;padding:11px 26px;border:0;border-radius:6px;background:#6a2ad9;color:#fff;cursor:pointer;font-weight:600}
 .note-s{font-size:.75rem;color:#666;text-align:center;line-height:1.5}
 .demo{margin:18px 0 0;text-align:center;font-size:.68rem;color:#888;text-transform:uppercase;letter-spacing:.08em}
+.filters{margin-bottom:14px}
+.tabs button{min-width:120px}

@@ -261,7 +261,7 @@ $("#reqBtn").onclick = () => {
   const bad = need.find(s => !$(s).value.trim());
   if (bad) { $(bad).focus(); return toast("Please fill in all required fields"); }
   if (!/^\S+@\S+\.\S+$/.test($("#rEmail").value)) return toast("Enter a valid email");
-  openCheckout({ kind: "commission", title: $("#rTitle").value.trim(), artist: $("#rArtist").value, amount: +$("#rBudget").value, desc: $("#rDesc").value.trim() });
+  openCheckout({ kind: "commission", title: $("#rTitle").value.trim(), artist: $("#rArtist").value, amount: +$("#rBudget").value, desc: $("#rDesc").value.trim(), type: $("#rType").value.trim(), style: $("#rStyle").value.trim(), due: $("#rDate").value });
 };
 
 /* ---------- checkout (demo only: no real payment, no passwords or PINs) ---------- */
@@ -303,7 +303,7 @@ function paintPay() {
 function confirmPay() {
   const p = pay, plan = p.kind === "plan", method = METHODS[p.method].n;
   const title = plan ? `${p.plan} plan (${p.period})` : p.title;
-  state.tx.unshift({ title, artist: plan ? "Diafy" : p.artist, amount: p.amount, desc: plan ? "Diafy plan subscription (demo)." : p.desc, method, status: plan ? "Completed" : "Pending", at: new Date().toISOString() });
+  state.tx.unshift({ title, artist: plan ? "Diafy" : p.artist, amount: p.amount, desc: plan ? "Diafy plan subscription (demo)." : p.desc, type: p.type, style: p.style, due: p.due, method, status: plan ? "Completed" : "Pending", at: new Date().toISOString() });
   notify("💳", `Demo payment of ${money(p.amount)} for "${title}" ${plan ? "completed" : "is pending"}`, "Transactions");
   if (!plan) $$("#v-request input:not([type=radio]):not(#rCountry), #v-request textarea").forEach(i => i.value = "");
   p.step = "done"; saveData(); paintPay();
@@ -317,7 +317,7 @@ $("#mPay").addEventListener("click", e => {
   if (a === "more") pay.more = true;
   if (a === "review") pay.step = "review";
   if (a === "confirm" && pay.step === "review") return confirmPay();
-  if (a === "finish") { closeCheckout(); return goTab("Transactions"); }
+  if (a === "finish") { const tab = pay.kind === "plan" ? "Transactions" : "My Requests"; reqFilter = "All"; closeCheckout(); return goTab(tab); }
   if (a) paintPay();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && pay) closeCheckout(); });
@@ -391,7 +391,7 @@ const SAMPLE_PENDING = [["Anniversary portrait","Leonardo Da Vinci",2000,"GCash"
 const LESSONS = [["Drawing Basics – Shading Techniques","Drawing","Use light and shadow to give a drawing depth and form."],["How to Shade Properly","Drawing","Control pencil pressure and blend smooth gradients."],["Color Theory Basics","Painting","Understand the color wheel, contrast and harmony."],["A Gentle Start","Beginner","Warm-up exercises for building confidence with lines."],["Perspective Made Simple","Drawing","Draw rooms and streets using one and two vanishing points."],["Anatomy for Beginners","Character Design","Block out the human figure with simple shapes."],["Watercolor Washes","Painting","Lay flat and graded washes without hard edges."],["Digital Brushes 101","Digital Art","Pick the right brush for sketching, inking and coloring."],["Designing a Character","Character Design","Use silhouette and color to show personality."],["Your First Animation","Animation","Animate a bouncing ball with timing and spacing."]];
 
 /* ---------- profile ---------- */
-const TABS = ["Uploads", "Requests", "Learnt", "Favorited", "Transactions"];
+const TABS = ["Uploads", "My Requests", "Requests", "Learnt", "Favorited", "Transactions"];
 const ART_INFO = {
   "Mona Lisa": { by: "Leonardo Da Vinci", when: "c. 1503–1519", img: "monalisa", d: "A seated woman with a faint smile before a hazy landscape, painted with very soft shading." },
   "The Starry Night": { by: "Vincent Van Gogh", when: "1889", img: "starry", d: "A swirling night sky over a quiet village, painted while Van Gogh stayed in Saint-Rémy." },
@@ -516,11 +516,41 @@ function txSections() {
   return section("Pending", list(false), "Nothing pending.") + section("Completed", list(true), "Nothing completed yet.");
 }
 
+/* ---------- commissions I requested from artists ---------- */
+const SAMPLE_DESC = {
+  "Family portrait": "A warm portrait of the whole family for the living room.", "Mountain view": "A calm mountain landscape with pine trees and a lake.",
+  "Night sky canvas": "A swirling night sky in deep blues and yellows.", "Garden painting": "A soft painting of a flower garden in the morning.",
+  "Abstract poster": "A bold abstract poster with shapes and bright colors.", "Cubist avatar": "A profile avatar in a cubist style.",
+  "Pencil portrait": "A detailed pencil portrait from a reference photo.", "Self-portrait study": "A colorful portrait with flowers in the background.",
+  "Flower close-up": "A large close-up of a single bloom.", "Wave print": "A print of ocean waves in a woodblock style.",
+  "Anniversary portrait": "A portrait of a couple as an anniversary gift.", "Forest landscape": "A quiet forest path with sunlight through the trees.",
+  "Sunflower study": "A vase of sunflowers with thick, expressive strokes.", "Pond at dawn": "Water lilies on a pond in early morning light.",
+  "Color composition": "A balanced composition of circles and lines.", "Face in shapes": "A face built from simple geometric shapes.",
+  "Candlelight sketch": "A sketch with strong light and shadow from a candle.", "Floral self-portrait": "A portrait framed by bright tropical flowers.",
+  "Desert bloom": "A white flower against warm desert colors.", "Mountain print": "A mountain in a simple Japanese print style."
+};
+let reqFilter = "All";
+function myRequestCard({ x, i }) {
+  const sample = x.desc === "Sample commission payment.", done = x.status === "Completed";
+  const meta = ["Artist: " + x.artist, "Requested: " + when(x.at)];
+  if (x.type) meta.push("Type: " + x.type); if (x.style) meta.push("Style: " + x.style); if (x.due) meta.push("Estimated date: " + dayBack(0, new Date(x.due + "T00:00")).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }));
+  meta.push("Method: " + x.method + (sample ? " · sample" : ""));
+  return infoCard({ title: x.title, tag: peso(x.amount), meta, desc: (sample ? SAMPLE_DESC[x.title] : x.desc) || "No description added.",
+    actions: `<span class="status ${done ? "Completed" : "Pending"}">${done ? "Completed" : "Pending · waiting for artwork"}</span>${done ? "" : `<button class="chip g" data-received="${i}">Mark as received</button>`}<button class="chip y" data-chat="${esc(x.artist)}">Message artist</button>` });
+}
+function myRequests() {
+  const mine = state.tx.map((x, i) => ({ x, i })).filter(({ x }) => typeof x === "object" && x.artist !== "Diafy").sort((a, b) => new Date(b.x.at) - new Date(a.x.at));
+  const is = f => mine.filter(({ x }) => f === "All" || (x.status === "Completed") === (f === "Completed"));
+  return `<div class="row filters">${["All", "Pending", "Completed"].map(f => `<button class="chip ${f === reqFilter ? "y" : ""}" data-filter="${f}">${f} (${is(f).length})</button>`).join("")}<a class="chip g" href="#request">+ New request</a></div>
+    <div class="cgrid">${is(reqFilter).map(myRequestCard).join("") || `<p class="mut">No ${reqFilter === "All" ? "" : reqFilter.toLowerCase() + " "}requests yet.</p>`}</div>`;
+}
+
 function renderProfile(tab) {
   state.tab = tab;
   $("#ptabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("");
   const cards = {
     Uploads: () => state.posts.map(myPost),
+    "My Requests": myRequests,
     Requests: requestSections,
     Learnt: () => LESSONS.map((l, i) => infoCard({ cover: cover("", `hsl(${i * 36},45%,40%)`, "✔ Completed"), title: l[0], meta: ["Category: " + l[1]], desc: l[2], actions: `<a class="chip y" href="#learn">More tutorials</a>` })),
     Favorited: () => [...state.favs].map(favCard),
@@ -535,9 +565,10 @@ function renderProfile(tab) {
 document.addEventListener("click", e => {
   const d = e.target.dataset;
   if (d.tab) renderProfile(d.tab);
+  if (d.filter) { reqFilter = d.filter; renderProfile("My Requests"); }
   if (d.unfav) { state.favs.delete(d.unfav); saveData(); renderDashboard(); renderArtists(); renderProfile("Favorited"); }
   if (d.req) handleRequest(d.req, d.id);
-  if (d.received) { const x = state.tx[+d.received]; if (typeof x === "object") { x.status = "Completed"; notify("📦", `You marked "${x.title}" as received`, "Transactions"); saveData(); renderProfile("Transactions"); toast("Marked as received"); } }
+  if (d.received) { const x = state.tx[+d.received]; if (typeof x === "object") { x.status = "Completed"; notify("📦", `You marked "${x.title}" as received`, "Transactions"); saveData(); renderProfile(state.tab); toast("Marked as received"); } }
 });
 
 /* ---------- analytics ---------- */

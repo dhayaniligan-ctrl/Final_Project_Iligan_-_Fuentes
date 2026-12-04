@@ -375,3 +375,26 @@ button.note.new{background:rgba(255,59,78,.16);border-left:3px solid #ff3b4e}
 .ntitle{flex:1;font-family:"Josefin Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase}
 #notesBody{flex:1;overflow-y:auto;padding:14px}
 #notesBody .msg{margin-bottom:6px}
+
+/* ===== checkout ===== */
+#mPay{z-index:28}
+.checkout{width:min(440px,100%);max-height:100%;overflow-y:auto;padding:22px 26px;font-family:"Josefin Sans",sans-serif}
+.phead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.phead h3{flex:1;margin:0;font-size:1.05rem;text-align:center}
+.phead button,.phead>span{width:28px;border:0;background:none;color:#14122e;font-size:1.5rem;line-height:1;cursor:pointer}
+.pban{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:12px;align-items:center;padding:20px 16px;margin-bottom:20px;border-radius:10px;color:#fff;background:radial-gradient(circle at 95% 60%,rgba(214,190,80,.55),transparent 35%),radial-gradient(circle at 55% 80%,rgba(40,120,190,.6),transparent 45%),linear-gradient(120deg,#5a2a9a,#150f3a 55%)}
+.pban svg{width:38px;height:38px}.pban div{min-width:0}
+.pban small{display:block;font-size:.62rem;opacity:.8;margin-bottom:6px}.pban b{font-weight:400;font-size:.9rem;overflow-wrap:anywhere}
+.popt{display:flex;align-items:center;gap:14px;width:100%;margin:10px 0;padding:17px 20px;border:1px solid #ccc;background:#fff;color:#14122e;cursor:pointer;text-align:left;font-weight:600}
+.popt:hover{border-color:#6a2ad9;background:#f5f0ff}
+.popt svg{width:26px;height:26px}.popt.other{justify-content:center;font-weight:400}
+.plogo{width:64px;height:64px;margin:4px auto 18px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ff2d9b,#6a2ad9)}
+.plogo svg{width:32px;height:32px}.plogo.ok-i{background:#2f9e44;font-size:2rem}
+.psucc{text-align:center;color:#6a2ad9;text-transform:uppercase;font-size:.95rem}
+.prow{display:flex;justify-content:space-between;gap:14px;padding:6px 0;font-size:.85rem}
+.prow span{color:#666}.prow b{text-align:right;overflow-wrap:anywhere}
+.prow.total span{color:#14122e;font-weight:700}.prow.total b{color:#6a2ad9}
+.checkout hr{border:0;border-top:1px solid #ddd;margin:10px 0}
+.pbtn{display:block;min-width:150px;margin:26px auto 0;padding:11px 26px;border:0;border-radius:6px;background:#6a2ad9;color:#fff;cursor:pointer;font-weight:600}
+.note-s{font-size:.75rem;color:#666;text-align:center;line-height:1.5}
+.demo{margin:18px 0 0;text-align:center;font-size:.68rem;color:#888;text-transform:uppercase;letter-spacing:.08em}

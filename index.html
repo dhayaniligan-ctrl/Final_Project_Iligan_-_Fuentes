@@ -175,20 +175,7 @@
 
 <div class="modal" id="mOk"><div class="box glass-box" style="text-align:center"><h2 id="okTitle">Login Successful!</h2><div class="ok">✓</div><button class="btn" id="okBtn">OK</button></div></div>
 
-<div class="modal" id="mPay"><div class="box">
-  <h2>Payment details</h2>
-  <div class="row"><button class="btn" data-m="Card">Card</button><button class="btn" data-m="PayPal">PayPal</button><button class="btn" data-m="GCash">GCash</button></div>
-  <div id="cardF" style="margin-top:12px"><label>Card number</label><input id="cNum" placeholder="1234 2345 3234 23 23">
-    <label>Card holder name</label><input id="cName"><div class="row"><div style="flex:1"><label>Expiry</label><input id="cExp" placeholder="MM/YY"></div><div style="flex:1"><label>CVV</label><input id="cCvv" placeholder="123"></div></div></div>
-  <p>Total: <b id="payTotal"></b></p>
-  <button class="btn" style="background:#14122e;width:100%" id="payBtn">Pay now</button>
-</div></div>
-
-<div class="modal" id="mRcpt"><div class="box" style="text-align:center">
-  <h2 style="color:#1a7bd9">PAYMENT SUCCESSFUL!</h2>
-  <p>Company: <b>DIAFY</b><br>Payment method: <b id="rcM"></b><br>Total amount: <b id="rcT"></b></p>
-  <button class="btn" style="background:#1a7bd9;border-color:#1a7bd9" id="rcBtn">Back to DIAFY</button>
-</div></div>
+<div class="modal" id="mPay" role="dialog" aria-modal="true"><div class="box checkout" id="payBox"></div></div>
 
 <div id="plansPop" role="dialog" aria-modal="true" aria-labelledby="plansTitle">
   <div class="pwrap">

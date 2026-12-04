@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
+const state = { user: null, favs: new Set(), tx: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -261,27 +261,74 @@ $("#reqBtn").onclick = () => {
   const bad = need.find(s => !$(s).value.trim());
   if (bad) { $(bad).focus(); return toast("Please fill in all required fields"); }
   if (!/^\S+@\S+\.\S+$/.test($("#rEmail").value)) return toast("Enter a valid email");
-  state.pending = { title: $("#rTitle").value, artist: $("#rArtist").value, desc: $("#rDesc").value.trim(), amount: +$("#rBudget").value };
-  $("#payTotal").textContent = peso(state.pending.amount); open("#mPay");
+  openCheckout({ kind: "commission", title: $("#rTitle").value.trim(), artist: $("#rArtist").value, amount: +$("#rBudget").value, desc: $("#rDesc").value.trim() });
 };
-$$("#mPay [data-m]").forEach(b => b.onclick = () => {
-  state.method = b.dataset.m;
-  $("#cardF").style.display = state.method === "Card" ? "block" : "none";
-  $$("#mPay [data-m]").forEach(x => x.style.background = x === b ? "#ddd" : "");
+
+/* ---------- checkout (demo only: no real payment, no passwords or PINs) ---------- */
+const USD_RATE = 61.276;
+const money = n => "₱" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const payIcon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const METHODS = {
+  card: { n: "Credit/Debit Card", i: payIcon('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'), acc: [["Card", "Sample card •••• 0000"], ["Card holder", "Demo User"]] },
+  online: { n: "Online Wallet (demo)", i: payIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'), acc: [["Account", "Demo online wallet"]] },
+  mobile: { n: "Mobile Wallet (demo)", i: payIcon('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'), acc: [["Account", "Demo mobile wallet"]] },
+  bank: { n: "Bank Transfer (demo)", i: payIcon('<path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'), acc: [["Account", "Demo bank account"]] }
+};
+let pay = null;
+const rows = list => list.map(([a, b]) => `<div class="prow"><span>${a}</span><b>${esc(b)}</b></div>`).join("");
+function openCheckout(order) { pay = { ...order, step: "choose", method: null, more: false }; closePlans(); paintPay(); open("#mPay"); }
+function closeCheckout() { close("#mPay"); pay = null; }
+function paintPay() {
+  const p = pay, plan = p.kind === "plan", m = METHODS[p.method];
+  const price = plan ? "$" + p.usd : money(p.amount);
+  const head = title => `<div class="phead">${p.step === "done" ? "<span></span>" : `<button data-pay="back" aria-label="Back">&#8249;</button>`}<h3>${title}</h3>${p.step === "done" ? "<span></span>" : `<button data-pay="close" aria-label="Cancel payment">&times;</button>`}</div>`;
+  const demo = `<p class="demo">Demo checkout · no real money moves</p>`;
+  const banner = `<div class="pban">${payIcon('<path d="m3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10"/>')}
+    <div><small>${plan ? "Selected plan" : "Project"}</small><b>${esc(plan ? p.plan : p.title)}</b></div>
+    <div><small>${plan ? "Monthly/Year" : "Artist"}</small><b>${esc(plan ? p.period : p.artist)}</b></div>
+    <div><small>Amount</small><b>${price}</b></div></div>`;
+  const summary = rows([["Company", "DIAFY"], ["Payment method", m ? m.n : ""]]);
+  const total = `<div class="prow total"><span>Total amount</span><b>${money(p.amount)}</b></div>`;
+  const views = {
+    choose: () => head("Choose payment method") + banner +
+      Object.entries(METHODS).filter(([k]) => p.more || k !== "bank").map(([k, v]) => `<button class="popt" data-method="${k}">${v.i}<span>${v.n}</span></button>`).join("") +
+      (p.more ? "" : `<button class="popt other" data-pay="more">Other options</button>`) + demo,
+    account: () => head(m.n) + `<div class="plogo">${m.i}</div>` + rows(m.acc) + `<p class="note-s">This sample account is filled in for you. Never type a real password, PIN or card number into a demo.</p><button class="pbtn" data-pay="review">Continue</button>` + demo,
+    review: () => head("Review payment") + `<div class="plogo">${m.i}</div>` + summary + "<hr>" +
+      rows([["Price", price], ["Coupon discount", "0.00"], ...(plan ? [["Demo rate", `$1 = ₱${USD_RATE}`]] : [])]) + "<hr>" + total + `<button class="pbtn" data-pay="confirm">Confirm</button>` + demo,
+    done: () => head("") + `<div class="plogo ok-i">✓</div><h3 class="psucc">Demo payment successful!</h3>` + summary + "<hr>" + total + `<button class="pbtn" data-pay="finish">Back to DIAFY</button>` + demo
+  };
+  $("#payBox").innerHTML = views[p.step]();
+}
+function confirmPay() {
+  const p = pay, plan = p.kind === "plan", method = METHODS[p.method].n;
+  const title = plan ? `${p.plan} plan (${p.period})` : p.title;
+  state.tx.unshift({ title, artist: plan ? "Diafy" : p.artist, amount: p.amount, desc: plan ? "Diafy plan subscription (demo)." : p.desc, method, status: plan ? "Completed" : "Pending", at: new Date().toISOString() });
+  notify("💳", `Demo payment of ${money(p.amount)} for "${title}" ${plan ? "completed" : "is pending"}`, "Transactions");
+  if (!plan) $$("#v-request input:not([type=radio]):not(#rCountry), #v-request textarea").forEach(i => i.value = "");
+  p.step = "done"; saveData(); paintPay();
+}
+$("#mPay").addEventListener("click", e => {
+  if (!pay) return;
+  const m = e.target.closest("[data-method]"), b = e.target.closest("[data-pay]"), a = b && b.dataset.pay;
+  if (m) { pay.method = m.dataset.method; pay.step = "account"; return paintPay(); }
+  if (a === "close") return closeCheckout();
+  if (a === "back") { if (pay.step === "choose") return closeCheckout(); pay.step = pay.step === "review" ? "account" : "choose"; }
+  if (a === "more") pay.more = true;
+  if (a === "review") pay.step = "review";
+  if (a === "confirm" && pay.step === "review") return confirmPay();
+  if (a === "finish") { closeCheckout(); return goTab("Transactions"); }
+  if (a) paintPay();
 });
-$("#payBtn").onclick = () => {
-  if (state.method === "Card") {
-    if (!/^[\d\s]{12,}$/.test($("#cNum").value)) return toast("Check the card number");
-    if (!/^\d{2}\/\d{2}$/.test($("#cExp").value)) return toast("Expiry must be MM/YY");
-    if (!/^\d{3,4}$/.test($("#cCvv").value)) return toast("Check the CVV");
-  }
-  const p = state.pending;
-  state.tx.unshift({ title: p.title, artist: p.artist, amount: p.amount, desc: p.desc, method: state.method, at: new Date().toISOString() });
-  notify("💳", `Payment of ${peso(p.amount)} for "${p.title}" is pending`, "Transactions");
-  $("#rcM").textContent = state.method; $("#rcT").textContent = peso(p.amount);
-  close("#mPay"); open("#mRcpt");
-};
-$("#rcBtn").onclick = () => { close("#mRcpt"); goTab("Transactions"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pay) closeCheckout(); });
+window.addEventListener("hashchange", () => { if (pay) closeCheckout(); });
+/* paid plans go to checkout, the free plan is applied right away */
+document.addEventListener("click", e => {
+  const name = e.target.dataset.plan; if (!name) return;
+  const p = PLANS.find(x => x.n === name), usd = state.yearly ? p.y : p.m;
+  if (!usd) { notify("⭐", "You selected the Basic free plan", ""); return toast("Basic plan selected"); }
+  openCheckout({ kind: "plan", plan: name, period: state.yearly ? "Yearly" : "Monthly", usd, amount: Math.round(usd * USD_RATE * 100) / 100 });
+});
 
 /* ---------- learn ---------- */
 function renderLearn() {
@@ -332,8 +379,6 @@ $("#billBtn").onclick = () => { state.yearly = !state.yearly; renderPlans(); };
 $("#plansClose").onclick = closePlans;
 $("#plansPop").onclick = e => { if (e.target.id === "plansPop") closePlans(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePlans(); });
-document.addEventListener("click", e => { if (e.target.dataset.plan) notify("⭐", `You selected the ${e.target.dataset.plan} ${state.yearly ? "yearly" : "monthly"} plan`, ""); });
-document.addEventListener("click", e => { if (e.target.dataset.plan) toast(e.target.dataset.plan + (state.yearly ? " yearly" : " monthly") + " plan selected"); });
 
 /* ---------- sample data ---------- */
 const SAMPLE_POSTS = ["Looking for someone to paint a mountain landscape for our living room.", "Need a minimalist logo for a school project.", "Who can draw my cat as a royal portrait?", "Looking for a watercolor bouquet for a gift.", "Need character art for a short comic.", "Can someone sketch a vintage jeepney?", "Looking for a poster design for our class event.", "Need a digital portrait for my profile.", "Who can paint a beach sunset on canvas?", "Looking for sticker designs with food characters."]
@@ -820,7 +865,7 @@ $("#mChat").onclick = e => { if (e.target.id === "mChat") closeChat(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#mChat").classList.contains("on")) closeChat(); });
 window.addEventListener("hashchange", () => { if ($("#mChat").classList.contains("on")) closeChat(); });
 /* save after favorites and payments change */
-document.addEventListener("click", e => { if (e.target.dataset.f || e.target.id === "payBtn") saveData(); });
+document.addEventListener("click", e => { if (e.target.dataset.f) saveData(); });
 
 /* ---------- init ---------- */
 loadData(); renderAuth(); renderLearn(); route();

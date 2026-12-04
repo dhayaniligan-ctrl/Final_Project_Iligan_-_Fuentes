@@ -71,10 +71,19 @@
 </section>
 
 <section class="view" id="v-analytics">
-  <div class="card2"><h2 class="serif">Analytics</h2><span class="mut">Your earnings and commission activity.</span></div>
-  <div class="split" style="grid-template-columns:1fr 1fr">
-    <div class="card2"><h4>Weekly Earnings</h4><div id="bars"></div></div>
-    <div class="card2"><h4>Commission Types</h4><div class="pie"></div><p class="mut" style="font-size:.85rem">Anime Portrait 40% · Fantasy 35% · Logo 25%</p></div>
+  <div class="card2 ahead"><div><h2 class="serif">Analytics</h2><span class="mut">Your earnings and commission activity.</span></div>
+    <div class="row"><div class="seg" id="aRange"><button data-range="7">7 days</button><button data-range="14">14 days</button><button data-range="30">30 days</button></div>
+      <button class="chip y" id="csvBtn">Download CSV</button></div>
+    <label class="sample"><input type="checkbox" id="aSample"> Include sample history (demo data)</label></div>
+  <div class="tiles" id="aTiles"></div>
+  <div class="card2"><h4 id="aDailyTitle">Daily Earnings</h4><div id="aDaily"></div><div id="aDay"></div></div>
+  <div class="agrid">
+    <div class="card2"><h4>Today’s Goal</h4><div class="goalrow"><label for="aGoal">Goal (₱)</label><input id="aGoal" type="number" min="0" step="100"></div><div id="aGoalOut"></div></div>
+    <div class="card2"><h4>Weekly Earnings</h4><div id="aWeeks"></div></div>
+    <div class="card2"><h4>Commission Types</h4><div id="aTypes"></div></div>
+    <div class="card2"><h4>Request Status</h4><div id="aStatus"></div></div>
+    <div class="card2"><h4>Upcoming Deadlines</h4><div id="aDue"></div></div>
+    <div class="card2"><h4>Recent Earnings</h4><div id="aRecent"></div></div>
   </div>
 </section>
 

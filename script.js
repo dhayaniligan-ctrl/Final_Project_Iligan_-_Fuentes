@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
+const state = { user: null, favs: new Set(), tx: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -86,6 +86,7 @@ function route() {
   markNav();
   if (v === "profile") { renderProfile(state.openTab || "Uploads"); state.openTab = null; }
   if (v === "pricing") renderStyleCards();
+  if (v === "analytics") renderAnalytics();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -219,7 +220,6 @@ $("#side").addEventListener("click", e => { if (e.target.tagName === "A") closeS
 function renderDashboard() {
   $("#featured").innerHTML = FEATURED.map(f => `<div class="fcard"><div class="fh"><span>${f[0]}</span><button class="heart ${state.favs.has(f[1]) ? "on" : ""}" data-f="${f[1]}">♥</button></div><img src="images/${f[2]}.png" alt="${f[1]}"><p>${f[1]}</p></div>`).join("");
   $("#quote").textContent = "“" + QUOTES[0] + "”";
-  $("#bars").innerHTML = [30, 45, 62, 90].map((w, i) => `<div class="mut" style="font-size:.8rem">Week ${i + 1} · ${peso(w * 100)}</div><div class="bar" style="width:${w}%"></div>`).join("");
 }
 
 /* ---------- marketplace ---------- */
@@ -435,7 +435,7 @@ function handleRequest(act, id) {
   if (act === "discard") { delete drafts[id]; msg = "Upload discarded"; }
   if (act === "send") {
     const before = state.delivered[id];
-    state.delivered[id] = { img: drafts[id], at: new Date().toISOString() };
+    state.delivered[id] = { img: drafts[id], at: before ? before.at : new Date().toISOString() };
     if (!saveData()) { before ? state.delivered[id] = before : delete state.delivered[id]; return toast("Browser storage is full. Try a smaller image."); }
     delete drafts[id];
     let c = state.chats.find(x => x.n === r.n);
@@ -491,6 +491,116 @@ document.addEventListener("click", e => {
   if (d.received) { const x = state.tx[+d.received]; if (typeof x === "object") { x.status = "Completed"; saveData(); renderProfile("Transactions"); toast("Marked as received"); } }
 });
 
+/* ---------- analytics ---------- */
+const TYPES = { Portrait: "#ff2d9b", Avatar: "#8a3dff", Sketch: "#f2d13b", Design: "#4ab3ff", Painting: "#52c26a" };
+const REQ_TYPE = { r1: "Portrait", r2: "Avatar", r3: "Sketch", r4: "Design", r5: "Portrait", r6: "Design", r7: "Painting", r8: "Avatar", r9: "Painting", r10: "Sketch" };
+const dayBack = (n, from = new Date()) => new Date(from.getFullYear(), from.getMonth(), from.getDate() - n);
+const dayKey = d => { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const shortDay = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const total = list => list.reduce((s, x) => s + x.amount, 0);
+let range = 7, picked = null;
+/* 60 days of demo history, fixed to the day this account first got it */
+function sampleEarnings() {
+  const start = new Date(state.sampleStart), prices = [100, 300, 300, 450, 800, 800, 1200, 2000], names = ["Mika Santos", "Jared Cruz", "Alyssa Reyes", "Paolo Dizon", "Trisha Lim", "Rico Manalo"], types = Object.keys(TYPES), out = [];
+  for (let i = 0; i < 60; i++) {
+    const jobs = i === 0 ? 2 : [1, 2, 0, 1, 3, 1, 0][i % 7];
+    for (let j = 0; j < jobs; j++) {
+      const k = i * 3 + j * 5, day = dayBack(i, start);
+      const at = i === 0 ? new Date(Math.max(day.getTime(), start.getTime() - (j + 1) * 60000)) : new Date(day.getTime() + (9 + j * 4) * 3600000);
+      const type = types[(i + j * 2) % types.length];
+      out.push({ at, amount: prices[k % prices.length], type, title: type + " commission", client: names[k % names.length], sample: true });
+    }
+  }
+  return out;
+}
+function earnings() {
+  const mine = INCOMING.filter(r => state.delivered[r.id]).map(r => ({ at: new Date(state.delivered[r.id].at), amount: priceOf(r), type: REQ_TYPE[r.id], title: r.title, client: r.n }));
+  return [...mine, ...(state.showSample ? sampleEarnings() : [])].sort((a, b) => b.at - a.at);
+}
+/* entries from `days` days, ending `skip` days before today */
+function between(list, days, skip = 0) {
+  const keys = new Set(Array.from({ length: days }, (_, i) => dayKey(dayBack(i + skip))));
+  return list.filter(x => keys.has(dayKey(x.at)));
+}
+function change(now, before, label) {
+  if (!before) return `<em>Nothing earned ${label === "yesterday" ? label : "in the " + label}</em>`;
+  const p = Math.round((now - before) / before * 100);
+  return `<em class="${p > 0 ? "up" : p < 0 ? "down" : ""}">${p > 0 ? "▲" : p < 0 ? "▼" : "•"} ${Math.abs(p)}% vs ${label}</em>`;
+}
+const tile = (name, value, note) => `<div class="card2 tile"><span>${name}</span><b>${value}</b>${note}</div>`;
+const meter = (label, value, max, color) => `<div class="meter"><div><span>${label}</span><b>${value.text}</b></div><i><u style="width:${max ? Math.min(100, value.n / max * 100) : 0}%${color ? ";background:" + color : ""}"></u></i></div>`;
+const line = (left, sub, right) => `<div class="aline"><div><b>${esc(left)}</b><small>${esc(sub)}</small></div><span>${right}</span></div>`;
+/* whole percentages that always add up to 100 */
+function percents(values) {
+  const sum = values.reduce((a, b) => a + b, 0); if (!sum) return values.map(() => 0);
+  const raw = values.map(v => v / sum * 100), out = raw.map(Math.floor);
+  raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 100 - out.reduce((a, b) => a + b, 0)).forEach(x => out[x[1]]++);
+  return out;
+}
+function renderAnalytics() {
+  if (!state.user) return;
+  const all = earnings(), period = between(all, range), today = total(between(all, 1)), sum = total(period);
+  const active = INCOMING.filter(r => stageOf(r) === "In progress");
+  const paid = state.tx.filter(x => typeof x === "object" && (state.showSample || x.desc !== "Sample commission payment."));
+  const spent = paid.filter(x => x.status === "Completed"), owed = paid.filter(x => x.status !== "Completed");
+  $$("#aRange button").forEach(b => b.classList.toggle("on", +b.dataset.range === range));
+  $("#aSample").checked = state.showSample;
+  $("#aTiles").innerHTML =
+    tile("Today", peso(today), change(today, total(between(all, 1, 1)), "yesterday")) +
+    tile(`Last ${range} days`, peso(sum), change(sum, total(between(all, range, range)), `previous ${range} days`)) +
+    tile("Daily average", peso(Math.round(sum / range)), `<em>Over ${range} days</em>`) +
+    tile("Completed jobs", period.length, `<em>Average ${peso(period.length ? Math.round(sum / period.length) : 0)} per job</em>`) +
+    tile("Pending earnings", peso(active.reduce((s, r) => s + priceOf(r), 0)), `<em>${active.length} job${active.length === 1 ? "" : "s"} in progress</em>`) +
+    tile("Your spending", peso(total(spent)), `<em>All time completed · ${peso(total(owed))} pending</em>`);
+
+  const days = Array.from({ length: range }, (_, i) => dayBack(range - 1 - i)).map(d => ({ d, k: dayKey(d), list: all.filter(x => dayKey(x.at) === dayKey(d)) }));
+  const max = Math.max(0, ...days.map(x => total(x.list)));
+  if (!days.some(x => x.k === picked)) picked = dayKey(new Date());
+  $("#aDailyTitle").textContent = `Daily Earnings · last ${range} days`;
+  $("#aDaily").innerHTML = `<div class="cols n${range}">${days.map(x => { const v = total(x.list);
+    return `<button data-day="${x.k}" class="${x.k === picked ? "on" : ""}" title="${shortDay(x.d)}: ${peso(v)}" aria-label="${shortDay(x.d)}: ${peso(v)}"><b>${v ? peso(v) : "₱0"}</b><span><i style="height:${max ? v / max * 100 : 0}%"></i></span><small>${range > 7 ? x.d.getDate() : x.d.toLocaleDateString("en-US", { weekday: "short" }) + " " + x.d.getDate()}</small></button>`; }).join("")}</div>`;
+  const sel = days.find(x => x.k === picked);
+  $("#aDay").innerHTML = `<h5>${sel.d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · ${peso(total(sel.list))}</h5>` +
+    (sel.list.map(x => line(x.title, x.client + (x.sample ? " · sample" : ""), peso(x.amount))).join("") || `<p class="mut">No earnings on this day.</p>`);
+
+  $("#aGoal").value = state.goal;
+  const left = state.goal - today;
+  $("#aGoalOut").innerHTML = state.goal > 0 ? meter("Progress", { n: today, text: `${peso(today)} of ${peso(state.goal)}` }, state.goal) + `<p class="mut">${left > 0 ? peso(left) + " to go today." : "Goal reached today!"}</p>` : `<p class="mut">Enter an amount to set a daily goal.</p>`;
+
+  const weeks = [3, 2, 1, 0].map(w => ({ label: `${shortDay(dayBack(w * 7 + 6))} – ${shortDay(dayBack(w * 7))}`, v: total(between(all, 7, w * 7)) }));
+  $("#aWeeks").innerHTML = weeks.map(w => meter(w.label, { n: w.v, text: peso(w.v) }, Math.max(...weeks.map(x => x.v)))).join("");
+
+  const types = Object.keys(TYPES).map(t => ({ t, v: total(period.filter(x => x.type === t)) })).filter(x => x.v), pc = percents(types.map(x => x.v));
+  let at = 0;
+  const stops = types.map(x => { const from = at; at += x.v / sum * 100; return `${TYPES[x.t]} ${from}% ${at}%`; }).join(",");
+  $("#aTypes").innerHTML = types.length ? `<div class="pie" style="background:conic-gradient(${stops})"></div>` + types.map((x, i) => `<div class="legend"><i style="background:${TYPES[x.t]}"></i><span>${x.t}</span><b>${pc[i]}% · ${peso(x.v)}</b></div>`).join("") : `<p class="mut">No earnings in this period yet.</p>`;
+
+  const count = s => INCOMING.filter(r => stageOf(r) === s).length;
+  const yes = count("In progress") + count("Delivered"), answered = yes + count("Declined");
+  $("#aStatus").innerHTML = ["New", "In progress", "Delivered", "Declined"].map(s => meter(s, { n: count(s), text: count(s) }, INCOMING.length)).join("") + `<p class="mut">Acceptance rate: ${answered ? Math.round(yes / answered * 100) + "%" : "no answers yet"}</p>`;
+
+  const now = dayBack(0);
+  $("#aDue").innerHTML = active.map(r => ({ r, left: Math.round((new Date(r.due) - now) / 86400000) })).sort((a, b) => a.left - b.left)
+    .map(({ r, left }) => line(r.title, `${r.n} · due ${r.due}`, `<em class="${left < 3 ? "down" : ""}">${left < 0 ? "Overdue" : left === 0 ? "Due today" : left + (left === 1 ? " day" : " days")}</em>`)).join("")
+    || `<p class="mut">No jobs in progress. Accept a request to see its deadline.</p>`;
+  $("#aRecent").innerHTML = all.slice(0, 6).map(x => line(x.title, `${x.client} · ${shortDay(x.at)}${x.sample ? " · sample" : ""}`, peso(x.amount))).join("")
+    || `<p class="mut">Send artwork for an accepted request to record your first earning.</p>`;
+}
+$("#v-analytics").addEventListener("click", e => {
+  const r = e.target.closest("[data-range]"), d = e.target.closest("[data-day]");
+  if (r) { range = +r.dataset.range; renderAnalytics(); }
+  if (d) { picked = d.dataset.day; renderAnalytics(); }
+});
+$("#aSample").onchange = e => { state.showSample = e.target.checked; saveData(); renderAnalytics(); };
+$("#aGoal").onchange = e => { state.goal = Math.max(0, Math.round(+e.target.value || 0)); saveData(); renderAnalytics(); };
+$("#csvBtn").onclick = () => {
+  const list = between(earnings(), range); if (!list.length) return toast("No earnings to download for this period");
+  const rows = [["Date", "Title", "Client", "Type", "Amount (PHP)", "Source"], ...list.map(x => [dayKey(x.at), x.title, x.client, x.type, x.amount, x.sample ? "Sample" : "Delivered"])];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n")], { type: "text/csv" }));
+  a.download = `diafy-earnings-${range}-days.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
 /* ---------- saved data (kept in this browser, per username) ---------- */
 const MORE_CHATS = [["Mika Santos","Hi! Did you see my portrait request?"],["Jared Cruz","Can you send a sample logo?"],["Alyssa Reyes","How long will a sketch take?"],["Bea Navarro","I can send our photo tonight."],["Kevin Tan","Do you draw anime avatars?"],["Nicole Ramos","Here is my dog’s name: Mochi."]];
 const seedTime = i => `2026-12-0${i < 5 ? 3 : 2}T${20 - (i % 5) * 2}:00`;
@@ -500,7 +610,8 @@ function sortChats() { state.chats.sort((a, b) => lastTime(b) - lastTime(a)); }
 function loadData() {
   let d = {};
   try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
-  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.answers = d.answers || {}; state.delivered = d.delivered || {};
+  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.sampleStart = d.sampleStart || new Date().toISOString(); state.goal = d.goal ?? 1000; state.showSample = d.showSample ?? true; picked = null; range = 7;
+  state.answers = d.answers || {}; state.delivered = d.delivered || {};
   Object.keys(drafts).forEach(k => delete drafts[k]);
   state.posts = d.posts || []; state.chats = d.chats || seedChats(); state.avatar = d.avatar || "";
   if (!d.seeded) {
@@ -518,8 +629,8 @@ function loadData() {
 }
 function saveData() {
   if (!state.user) return;
-  const { tx, answers, delivered, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
+  const { tx, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
   } catch (e) { return false; }
 }
 

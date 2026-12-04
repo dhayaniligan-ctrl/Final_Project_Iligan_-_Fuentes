@@ -141,7 +141,6 @@ body.in #topbar{display:flex;flex:1;align-items:center;gap:16px}
 .tpill{display:flex;align-items:center;gap:22px;padding:8px 26px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(80,10,70,.3)}
 .tpill .ib img{height:20px}
 .tpill .ib.me img{height:26px}
-.caret{font-size:.7rem;margin-left:-14px;color:#fff;pointer-events:none}
 #side{position:fixed;left:0;top:0;bottom:0;width:230px;z-index:60;padding:20px 0;display:flex;flex-direction:column;background:rgba(40,30,80,.72);backdrop-filter:blur(16px);border-right:1px solid rgba(255,255,255,.2);transform:translateX(-105%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 #side.on{transform:none}
 #side a,#side button{padding:14px 26px;text-align:center;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:none;border:0;border-top:1px solid rgba(255,255,255,.18);cursor:pointer;transition:background .25s}
@@ -400,3 +399,19 @@ button.note.new{background:rgba(255,59,78,.16);border-left:3px solid #ff3b4e}
 .demo{margin:18px 0 0;text-align:center;font-size:.68rem;color:#888;text-transform:uppercase;letter-spacing:.08em}
 .filters{margin-bottom:14px}
 .tabs button{min-width:120px}
+
+/* ===== my profile page ===== */
+.ptitle{font-size:2rem}
+.mehead{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.meid{flex:1;min-width:200px}.meid h2{font-size:1.9rem;overflow-wrap:anywhere}.meid p{margin:10px 0 0;font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+#meForm[hidden]{display:none}
+.megrid{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+.megrid>*{min-width:0}
+.info{padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font-size:.82rem;overflow-wrap:anywhere}
+.info small{display:block;color:var(--mut);font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.skills{display:flex;flex-wrap:wrap;gap:6px}.skills em{font-style:normal;font-size:.7rem;padding:4px 10px;border-radius:999px;background:#6a2ad9}
+.stat{display:flex;justify-content:space-between;padding:7px 0;font-size:.8rem;border-top:1px solid rgba(255,255,255,.12)}
+.work{margin-top:12px;height:260px;border-radius:12px;overflow:hidden;display:grid;place-items:center;text-align:center}
+.work img{width:100%;height:260px;object-fit:contain}.work b{font-family:"Playfair Display",Georgia,serif;font-size:1.5rem;padding:16px}
+@media(max-width:800px){.megrid{grid-template-columns:1fr}}

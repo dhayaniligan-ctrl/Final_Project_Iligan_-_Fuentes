@@ -165,10 +165,46 @@
 </section>
 
 <section class="view" id="v-profile">
-  <div class="card row"><label class="photo" title="Change profile photo"><span data-myav></span><small>Change photo</small><input type="file" id="avFile" accept="image/*" hidden></label>
-    <div><h2>@<span class="uname">Artist</span></h2><span class="mut">Beginner</span></div></div>
+  <h2 class="serif ptitle">My Portfolio</h2>
   <div class="tabs" id="ptabs"></div>
   <div class="card" id="pbody"></div>
+</section>
+
+<section class="view" id="v-me">
+  <div class="card2 mehead">
+    <label class="photo" title="Change profile photo"><span data-myav></span><small>Change photo</small><input type="file" id="avFile" accept="image/*" hidden></label>
+    <div class="meid"><h2 id="meName"></h2><span class="mut" id="meHandle"></span><p id="meBio"></p></div>
+    <button class="chip y" id="meEdit">Edit profile</button>
+  </div>
+  <form class="card2" id="meForm" hidden>
+    <h4>Edit profile</h4>
+    <div class="fgrid">
+      <div><label for="fName">Display name</label><input id="fName" maxlength="40"></div>
+      <div><label for="fTitle">Specialty</label><input id="fTitle" maxlength="60"></div>
+      <div><label for="fLoc">Location</label><input id="fLoc" maxlength="60"></div>
+      <div><label for="fMail">Contact email</label><input id="fMail" type="email" maxlength="80"></div>
+      <div><label for="fSkills">Skills (separate with commas)</label><input id="fSkills" maxlength="150"></div>
+    </div>
+    <label for="fBio">About me</label><textarea id="fBio" rows="3" maxlength="300"></textarea>
+    <div class="row"><button class="chip g">Save</button><button class="chip" type="button" id="meCancel">Cancel</button></div>
+  </form>
+  <div class="megrid">
+    <aside>
+      <div class="card2"><h4>About me</h4><div id="meInfo"></div></div>
+      <div class="card2"><h4>My stats</h4><div id="meStats"></div><a class="va" href="#profile">Open my portfolio</a></div>
+    </aside>
+    <div>
+      <div class="card2 composer"><span data-myav></span><input class="postIn" maxlength="500" placeholder="Post your commission request..."><button class="chip g" data-post>Post</button></div>
+      <form class="card2" id="workForm">
+        <h4>Add a work</h4>
+        <input id="wTitle" maxlength="60" placeholder="Artwork title"><input id="wDesc" maxlength="200" placeholder="Short description"><input id="wFile" type="file" accept="image/*">
+        <div class="acts"><button class="chip y">Add to timeline</button></div>
+      </form>
+      <h3 class="sec">My timeline</h3>
+      <div class="row filters" id="meFilters"></div>
+      <div id="timeline"></div>
+    </div>
+  </div>
 </section>
 </main>
 <footer class="foot">&copy; 2026 Diafy | All Rights Reserved<div class="soc"><a class="sb" href="#" data-soon="Facebook"><img src="images/facebook.png" alt="Facebook"></a><a class="sb" href="#" data-soon="Instagram"><img src="images/instagram.png" alt="Instagram"></a><a class="sb" href="#" data-soon="YouTube"><img src="images/youtube.png" alt="YouTube"></a></div></footer>
@@ -201,7 +237,7 @@
 
 <div id="sideBg"></div>
 <aside id="side"><img class="side-logo" src="images/logo.png" alt="Diafy">
-  <a href="#dashboard">Home</a><a href="#market">Commission</a><a href="#profile">Portfolio</a><a href="#pricing">Pricing</a><a href="#learn">Learn</a><a href="#about">About</a>
+  <a href="#dashboard">Home</a><a href="#market">Commission</a><a href="#me">Profile</a><a href="#profile">Portfolio</a><a href="#pricing">Pricing</a><a href="#learn">Learn</a><a href="#about">About</a>
   <button data-act="logout">Log out</button></aside>
 <div id="pop"></div>
 

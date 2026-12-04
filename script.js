@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false };
+const state = { user: null, favs: new Set(), tx: [], info: {}, works: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -66,7 +66,7 @@ function open(id) { $(id).classList.add("on"); }
 function close(id) { $(id).classList.remove("on"); }
 
 /* ---------- router ---------- */
-const PROTECTED = ["dashboard", "analytics", "request", "profile", "learn", "market", "pricing"];
+const PROTECTED = ["me", "dashboard", "analytics", "request", "profile", "learn", "market", "pricing"];
 function markNav() {
   const v = location.hash.slice(1) || "home";
   $$("nav #links a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + v));
@@ -87,6 +87,7 @@ function route() {
   if (v === "profile") { renderProfile(state.openTab || "Uploads"); state.openTab = null; }
   if (v === "pricing") renderStyleCards();
   if (v === "analytics") renderAnalytics();
+  if (v === "me") { $("#meForm").hidden = true; renderMe(); }
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -177,7 +178,7 @@ function renderAuth() {
     <div class="tpill"><button class="ib" data-plans title="Plans" aria-label="Plans">${ic("cart")}</button>
     <button class="ib" data-notes title="Notifications" aria-label="Notifications">${BELL_ICON}<i class="count r" data-badge="notes"></i></button>
     <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
-    <button class="ib me" data-pop="me" title="Account">${ic("profile")}</button><span class="caret">&#9662;</span></div>` : "";
+    <button class="ib me" data-pop="me" title="Account" aria-label="Account">${ic("profile")}</button></div>` : "";
   $$(".uname").forEach(e => e.textContent = u || "Artist");
   paintAvatars(); updateBadges();
   markNav();
@@ -192,7 +193,7 @@ function togglePop(k, btn) {
   if (p.dataset.k === k && p.classList.contains("on")) return closePop();
   const html = {
     gear: `<h4>Settings</h4><p>Signed in as @${state.user}</p><a href="#pricing">Pricing</a><a href="#about">About Diafy</a><button data-act="logout">Log out</button>`,
-    me: `<h4>@${state.user}</h4><a href="#profile">My profile</a><button data-go="Transactions">Transactions</button><button data-act="logout">Log out</button>`
+    me: `<h4>@${state.user}</h4><a href="#me">My profile</a><a href="#profile">My portfolio</a><button data-go="Transactions">Transactions</button><button data-act="logout">Log out</button>`
   }[k];
   p.innerHTML = html; p.dataset.k = k;
   const r = btn.getBoundingClientRect();
@@ -757,6 +758,69 @@ function startLive() {
   timers.push(setTimeout(() => receive("Mika Santos", "Hello! Are you free to take my commission?"), 30000));
 }
 
+/* ---------- my profile page and timeline ---------- */
+const SAMPLE_WORKS = [["Morning Lake","A calm lake study in soft blues."],["City Lights","Night view painted with warm highlights."],["Quiet Garden","Flowers and leaves in loose brush strokes."],["Paper Cat","A simple character sketch."],["Golden Hour","Sunset colors over rooftops."],["Mountain Trail","Landscape practice with depth."],["Blue Portrait","A portrait using one color family."],["Market Day","Quick scene of a busy market."],["Ocean Dream","Abstract waves and shapes."],["First Logo","A clean logo exploration."]]
+  .map((w, i) => ({ id: "s" + i, title: w[0], desc: w[1], at: `2026-11-${String(22 - i * 2).padStart(2, "0")}T10:00`, sample: true }));
+const DEFAULT_INFO = { title: "Digital Art · Portraits", loc: "Philippines", mail: "", skills: "Drawing, Digital Art, Painting", bio: "Beginner artist who loves creating, learning and taking on commissions." };
+let meFilter = "All";
+const profileInfo = () => ({ name: (state.user || "Artist").replace(/^./, c => c.toUpperCase()), ...DEFAULT_INFO, ...state.info });
+const myName = () => profileInfo().name;
+function workItem(w) {
+  return `<article class="card2 post-item"><header>${myAvatar()}<div><b>${esc(myName())}</b><small>${when(w.at)} · ${w.client ? "Delivered commission" : "Added a work"}${w.sample ? " · sample" : ""}</small></div></header>
+    <div class="work" style="background:linear-gradient(135deg,hsl(${hue(w.title)},55%,45%),#14122e)">${w.img ? `<img src="${w.img}" alt="${esc(w.title)}">` : `<b>${esc(w.title)}</b>`}</div>
+    <p><strong>${esc(w.title)}</strong>\n${esc(w.desc || "")}</p>${w.client ? "" : `<div class="acts"><button class="chip r" data-unwork="${w.id}">Delete</button></div>`}</article>`;
+}
+function renderMe() {
+  if (!state.user) return;
+  const i = profileInfo();
+  const delivered = INCOMING.filter(r => state.delivered[r.id]).map(r => ({ title: r.title, desc: "Made for " + r.n, client: r.n, ...state.delivered[r.id] }));
+  const works = [...state.works, ...delivered];
+  $("#meName").textContent = i.name; $("#meHandle").textContent = `@${state.user} · ${i.title}`; $("#meBio").textContent = i.bio;
+  $("#meInfo").innerHTML = [["Specialty", i.title], ["Location", i.loc], ["Email", i.mail], ["Level", "Beginner"]].map(([a, b]) => `<div class="info"><small>${a}</small><span>${esc(b || "Not added")}</span></div>`).join("")
+    + `<div class="info"><small>Skills</small><div class="skills">${i.skills.split(",").map(s => s.trim()).filter(Boolean).map(s => `<em>${esc(s)}</em>`).join("") || "<span>Not added</span>"}</div></div>`;
+  $("#meStats").innerHTML = [["Posts", state.posts.length], ["Works", works.length], ["Commissions delivered", delivered.length], ["Favorites", state.favs.size]].map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join("");
+  const posts = state.posts.map(p => ({ at: p.at, html: myPost(p) })), art = works.map(w => ({ at: w.at, html: workItem(w) }));
+  const sets = { All: [...posts, ...art], Posts: posts, Works: art };
+  $("#meFilters").innerHTML = Object.keys(sets).map(k => `<button class="chip ${k === meFilter ? "y" : ""}" data-me="${k}">${k} (${sets[k].length})</button>`).join("");
+  $("#timeline").innerHTML = sets[meFilter].sort((a, b) => new Date(b.at) - new Date(a.at)).map(x => x.html).join("") || `<p class="mut">Nothing on your timeline yet.</p>`;
+  paintAvatars();
+}
+$("#v-me").addEventListener("click", e => {
+  const d = e.target.dataset;
+  if (d.me) { meFilter = d.me; renderMe(); }
+  if (d.unwork && confirm("Delete this work?")) { state.works = state.works.filter(w => w.id !== d.unwork); saveData(); renderMe(); toast("Work deleted"); }
+});
+$("#meEdit").onclick = () => {
+  const i = profileInfo();
+  Object.entries({ fName: i.name, fTitle: i.title, fLoc: i.loc, fMail: i.mail, fSkills: i.skills, fBio: i.bio }).forEach(([k, v]) => $("#" + k).value = v);
+  $("#meForm").hidden = false; $("#fName").focus();
+};
+$("#meCancel").onclick = () => $("#meForm").hidden = true;
+$("#meForm").onsubmit = e => {
+  e.preventDefault(); const v = id => $("#" + id).value.trim();
+  if (!v("fName")) return toast("Display name cannot be empty");
+  state.info = { name: v("fName"), title: v("fTitle"), loc: v("fLoc"), mail: v("fMail"), skills: v("fSkills"), bio: v("fBio") };
+  $("#meForm").hidden = true; saveData(); renderFeed(); renderMe(); notify("👤", "You updated your profile", ""); toast("Profile saved");
+};
+$("#workForm").onsubmit = e => {
+  e.preventDefault();
+  const title = $("#wTitle").value.trim(), desc = $("#wDesc").value.trim(), file = $("#wFile").files[0], owner = state.user;
+  if (!title) return toast("Give your work a title");
+  if (!file) return toast("Choose an image of your work");
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    URL.revokeObjectURL(url); if (state.user !== owner) return;
+    const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    state.works.unshift({ id: "w" + Date.now(), title, desc, img: c.toDataURL("image/jpeg", .8), at: new Date().toISOString() });
+    if (!saveData()) { state.works.shift(); return toast("Browser storage is full. Delete a work or use a smaller image."); }
+    $("#workForm").reset(); notify("🖼️", `You added the work "${title}"`, ""); renderMe(); toast("Added to your timeline");
+  };
+  img.onerror = () => toast("Please choose an image file (JPG or PNG)");
+  img.src = url;
+};
+
 /* ---------- saved data (kept in this browser, per username) ---------- */
 const MORE_CHATS = [["Mika Santos","Hi! Did you see my portrait request?"],["Jared Cruz","Can you send a sample logo?"],["Alyssa Reyes","How long will a sketch take?"],["Bea Navarro","I can send our photo tonight."],["Kevin Tan","Do you draw anime avatars?"],["Nicole Ramos","Here is my dog’s name: Mochi."]];
 const seedTime = i => `2026-12-0${i < 5 ? 3 : 2}T${20 - (i % 5) * 2}:00`;
@@ -779,6 +843,8 @@ function loadData() {
   if (!d.seededPending) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
   const seeds = seedChats();
   state.chats.forEach(c => c.m.forEach(m => { if (!m.at) { const s = seeds.find(x => x.n === c.n); m.at = s ? s.m[0].at : seedTime(9); } }));
+  state.info = d.info || {}; state.works = d.works || SAMPLE_WORKS.map(w => ({ ...w })); meFilter = "All";
+  $("#meForm").reset(); $("#workForm").reset();
   stopLive();
   state.extra = d.extra || [];
   INCOMING.length = BASE_REQUESTS; INCOMING.unshift(...state.extra);
@@ -792,8 +858,8 @@ function loadData() {
 }
 function saveData() {
   if (!state.user) return;
-  const { tx, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
+  const { tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
   } catch (e) { return false; }
 }
 
@@ -808,7 +874,7 @@ $("#avFile").onchange = e => {
   img.onload = () => {
     const c = document.createElement("canvas"), s = Math.min(img.width, img.height); c.width = c.height = 200;
     c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 200, 200);
-    state.avatar = c.toDataURL("image/jpeg", .85); URL.revokeObjectURL(url); saveData(); renderFeed(); toast("Profile photo updated");
+    state.avatar = c.toDataURL("image/jpeg", .85); URL.revokeObjectURL(url); saveData(); renderFeed(); paintAvatars(); toast("Profile photo updated");
   };
   img.onerror = () => toast("That file is not an image");
   img.src = url; e.target.value = "";
@@ -819,7 +885,7 @@ const when = at => new Date(at).toLocaleString("en-US", { month: "short", day: "
 function myPost(p) {
   const editing = state.editing === p.id;
   return `<article class="card2 post-item">
-      <header>${myAvatar()}<div><b class="uname">${esc(state.user || "")}</b><small>${when(p.at)}${p.edited ? " · edited" : ""}</small></div></header>
+      <header>${myAvatar()}<div><b>${esc(myName())}</b><small>${when(p.at)}${p.edited ? " · edited" : ""}</small></div></header>
       ${editing ? `<textarea class="editIn" rows="3" maxlength="500">${esc(p.t)}</textarea>` : `<p>${esc(p.t)}</p>`}
       <div class="acts">${editing ? `<button class="chip g" data-save="${p.id}">Save</button><button class="chip" data-cancel>Cancel</button>`
         : `<button class="chip y" data-edit="${p.id}">Edit</button><button class="chip r" data-del="${p.id}">Delete</button>`}</div></article>`;
@@ -833,6 +899,7 @@ function renderFeed() {
   $$(".feed").forEach(f => f.innerHTML = all);
   paintAvatars();
   if ($("#v-profile").classList.contains("on")) renderProfile(state.tab || "Uploads");
+  if ($("#v-me").classList.contains("on")) renderMe();
 }
 function addPost(input) {
   const t = input.value.trim(); if (!t) return toast("Write your request first");

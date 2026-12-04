@@ -1,6 +1,8 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], reqs: [], yearly: false, method: "Card", pending: null };
+const state = { user: null, favs: new Set(), tx: [], reqs: [], posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
 const ARTISTS = [
   { n: "Bob Ross", s: "Landscape", p: 20, d: 2, r: 5, c: "#3d7a5a" },
@@ -12,7 +14,13 @@ const ARTISTS = [
 ];
 const FEATURED = [["Edvard Munch","The Scream","scream"],["Johannes Vermeer","The Girl With the Pearl Earring","pearl-earring"],["Gustav Klimt","The Kiss","the-kiss"]];
 const MSGSUB = ["Hi! Are you available for a commission?","Loved your latest artwork!","Can we talk about my request?","Sent you a reference photo."];
-const OCR = [["Looking for anime-style portrait??","$30"],["Logo design for small business.","$30"]];
+const PEOPLE_POSTS = [
+  { n: "Mika Santos", t: "Looking for an anime-style portrait of me and my cat. Soft colors, please!", b: "₱300 – ₱800", at: "2026-12-04T09:15" },
+  { n: "Jared Cruz", t: "Need a logo for my small coffee business.", b: "₱800 – ₱2,000", at: "2026-12-03T16:40" },
+  { n: "Alyssa Reyes", t: "Who can sketch a black and white family portrait as a Christmas gift?", b: "₱100 – ₱300", at: "2026-12-02T20:05" },
+  { n: "Paolo Dizon", t: "Looking for a fantasy character illustration with a detailed background.", b: "₱2,000+", at: "2026-12-01T13:22" },
+  { n: "Trisha Lim", t: "Need a digital painting of the sunset at Samal Island for my room.", b: "₱800 – ₱2,000", at: "2026-11-30T10:48" }
+];
 const VIDEOS = {
   "How to Shade Properly": "videos/shading.mp4",
   "Color Theory Basics": "videos/color-theory.mp4",
@@ -118,21 +126,21 @@ function submitAuth() {
   if (mode === "login") {
     if (val("aUser").length < 3) return toast("Enter your username (at least 3 characters)");
     if (pw.length < 4) return toast("Password must be at least 4 characters");
-    state.user = val("aUser");
+    state.user = cleanName(val("aUser"));
   } else {
     if (!/^\S+@\S+\.\S+$/.test(val("aEmail"))) return toast("Enter a valid email");
     if (pw.length < 6) return toast("Password must be at least 6 characters");
     if (pw !== val("aPass2")) return toast("Passwords do not match");
-    state.user = val("aEmail").split("@")[0];
+    state.user = cleanName(val("aEmail"));
   }
-  renderAuth();
+  loadData(); renderAuth();
   $("#okTitle").textContent = mode === "signup" ? "Sign Up Successful!" : "Login Successful!";
   open("#mOk");
 }
 function enterApp() { const n = state.next || "dashboard"; state.next = null; location.hash = n; route(); }
 $("#okBtn").onclick = () => { close("#mOk"); if (mode === "signup") open("#mTerms"); else enterApp(); };
 $("#agreeBtn").onclick = () => { close("#mTerms"); enterApp(); };
-function doLogout() { state.user = null; closeSide(); closePop(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
+function doLogout() { state.user = null; loadData(); closeSide(); closePop(); closeChat(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.switch) { e.preventDefault(); history.replaceState(null, "", "#" + t.dataset.switch); setAuth(t.dataset.switch, true); }
@@ -159,6 +167,7 @@ function renderAuth() {
     <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
     <button class="ib me" data-pop="me" title="Account">${ic("profile")}</button><span class="caret">&#9662;</span></div>` : "";
   $$(".uname").forEach(e => e.textContent = u || "Artist");
+  paintAvatars();
   markNav();
 }
 const side = () => $("#side"), sbg = () => $("#sideBg");
@@ -198,9 +207,7 @@ $("#side").addEventListener("click", e => { if (e.target.tagName === "A") closeS
 /* ---------- dashboard ---------- */
 function renderDashboard() {
   $("#featured").innerHTML = FEATURED.map(f => `<div class="fcard"><div class="fh"><span>${f[0]}</span><button class="heart ${state.favs.has(f[1]) ? "on" : ""}" data-f="${f[1]}">♥</button></div><img src="images/${f[2]}.png" alt="${f[1]}"><p>${f[1]}</p></div>`).join("");
-  $("#msgs").innerHTML = MSGS.map((m, i) => `<div class="msg"><span class="av" style="background:hsl(${300 + i * 25},60%,55%)"></span><div><b>${m}</b><small>${MSGSUB[i]}</small></div><span>&#8964;</span></div>`).join("");
   $("#quote").textContent = "“" + QUOTES[0] + "”";
-  $("#ocr").innerHTML = OCR.map((o, i) => `<div class="orow"><span class="av" style="background:hsl(${i * 140 + 20},50%,70%)"></span><span class="t">${o[0]}</span><span class="price-pill">${o[1]}</span></div>`).join("");
   $("#bars").innerHTML = [30, 45, 62, 90].map((w, i) => `<div class="mut" style="font-size:.8rem">Week ${i + 1} · ${peso(w * 100)}</div><div class="bar" style="width:${w}%"></div>`).join("");
 }
 
@@ -213,7 +220,7 @@ function renderArtists() {
     <button class="heart ${state.favs.has(a.n) ? "on" : ""}" data-f="${a.n}">♥</button><b>${a.n}</b><div class="stars">${"★".repeat(a.r)}</div>
     <div class="face" style="background:linear-gradient(160deg,${a.c},#14122e)"><img src="images/profile.png" alt=""></div>
     <small>${a.s}</small><small>Price: $${a.p}–$${a.p * 2} · Delivery ${a.d}–${a.d + 1} days</small>
-    <div class="row" style="justify-content:center;margin-top:6px"><button class="chip y" data-view="${a.n}">View Details</button><button class="chip g" data-hire="${a.n}">Message</button></div></div>`).join("")
+    <div class="row" style="justify-content:center;margin-top:6px"><button class="chip y" data-view="${a.n}">View Details</button><button class="chip g" data-chat="${a.n}">Message</button></div></div>`).join("")
     || `<p class="mut">No artists match your search.</p>`;
   $("#rArtist").innerHTML = ARTISTS.map(a => `<option>${a.n}</option>`).join("");
 }
@@ -221,12 +228,9 @@ $("#flt").innerHTML = `<option value="">Filter: All</option>` + [...new Set(ARTI
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.f) { const f = t.dataset.f; state.favs.has(f) ? state.favs.delete(f) : state.favs.add(f); t.classList.toggle("on"); }
-  if (t.dataset.hire) { $("#rArtist").value = t.dataset.hire; location.hash = "request"; }
   if (t.dataset.view) toast(t.dataset.view + " – portfolio coming soon");
 });
 $("#q").oninput = $("#sort").onchange = $("#flt").onchange = renderArtists;
-$("#wishBtn").onclick = () => { const v = $("#wishIn").value.trim(); if (!v) return toast("Write your wishlist first"); state.reqs.push(v + " (open request) – Pending"); $("#wishIn").value = ""; toast("Request posted!"); };
-
 /* ---------- background glow follows the cursor ---------- */
 (function () {
   let tx = innerWidth * .15, ty = innerHeight * .9, x = tx, y = ty, last = 0;
@@ -326,12 +330,124 @@ function renderProfile(tab) {
   state.tab = tab;
   $("#ptabs").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("");
   const data = {
-    Uploads: ["No uploads yet."], Requests: state.reqs, Learnt: ["Drawing Basics – Shading Techniques ✔"],
+    Uploads: ["No uploads yet."], Requests: [...state.posts.map(p => p.t + " (feed post)"), ...state.reqs], Learnt: ["Drawing Basics – Shading Techniques ✔"],
     Favorited: [...state.favs], Transactions: state.tx
   }[tab];
-  $("#pbody").innerHTML = data.length ? data.map(d => `<p>${d}</p>`).join("") : `<p class="mut">Nothing here yet.</p>`;
+  $("#pbody").innerHTML = data.length ? data.map(d => `<p>${esc(d)}</p>`).join("") : `<p class="mut">Nothing here yet.</p>`;
 }
 document.addEventListener("click", e => { if (e.target.dataset.tab) renderProfile(e.target.dataset.tab); });
 
+/* ---------- saved data (kept in this browser, per username) ---------- */
+const seedChats = () => MSGS.map((n, i) => ({ n, m: [{ me: false, t: MSGSUB[i], at: null }] }));
+function loadData() {
+  let d = {};
+  try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
+  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.reqs = d.reqs || [];
+  state.posts = d.posts || []; state.chats = d.chats || seedChats(); state.avatar = d.avatar || "";
+  state.editing = null; state.tab = null;
+  $$(".postIn").forEach(i => i.value = "");
+  renderDashboard(); renderArtists(); renderFeed(); renderMsgs();
+}
+function saveData() {
+  if (!state.user) return;
+  const { tx, reqs, posts, chats, avatar } = state;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, reqs, posts, chats, avatar })); } catch (e) {}
+}
+
+/* ---------- avatars ---------- */
+const hue = n => [...n].reduce((h, c) => h + c.charCodeAt(0) * 7, 0) % 360;
+const avatar = n => `<span class="pav" style="background:hsl(${hue(n)},55%,50%)">${esc(n[0].toUpperCase())}</span>`;
+const myAvatar = () => state.avatar ? `<img class="pav" src="${state.avatar}" alt="">` : avatar(state.user || "Artist");
+function paintAvatars() { $$("[data-myav]").forEach(e => e.innerHTML = myAvatar()); }
+$("#avFile").onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const c = document.createElement("canvas"), s = Math.min(img.width, img.height); c.width = c.height = 200;
+    c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 200, 200);
+    state.avatar = c.toDataURL("image/jpeg", .85); URL.revokeObjectURL(url); saveData(); renderFeed(); toast("Profile photo updated");
+  };
+  img.onerror = () => toast("That file is not an image");
+  img.src = url; e.target.value = "";
+};
+
+/* ---------- commission feed ---------- */
+const when = at => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+function renderFeed() {
+  const mine = state.posts.map(p => {
+    const editing = state.editing === p.id;
+    return `<article class="card2 post-item">
+      <header>${myAvatar()}<div><b class="uname">${esc(state.user || "")}</b><small>${when(p.at)}${p.edited ? " · edited" : ""}</small></div></header>
+      ${editing ? `<textarea class="editIn" rows="3" maxlength="500">${esc(p.t)}</textarea>` : `<p>${esc(p.t)}</p>`}
+      <div class="acts">${editing ? `<button class="chip g" data-save="${p.id}">Save</button><button class="chip" data-cancel>Cancel</button>`
+        : `<button class="chip y" data-edit="${p.id}">Edit</button><button class="chip r" data-del="${p.id}">Delete</button>`}</div></article>`;
+  }).join("");
+  const others = PEOPLE_POSTS.map(p => `<article class="card2 post-item">
+      <header>${avatar(p.n)}<div><b>${p.n}</b><small>${when(p.at)}</small></div><span class="price-tag">${p.b}</span></header>
+      <p>${p.t}</p><div class="acts"><button class="chip g" data-chat="${p.n}" data-about="${p.t}">Message</button></div></article>`).join("");
+  $$(".feed").forEach(f => f.innerHTML = mine + others);
+  paintAvatars();
+}
+function addPost(input) {
+  const t = input.value.trim(); if (!t) return toast("Write your request first");
+  state.posts.unshift({ id: Date.now(), t, at: new Date().toISOString() });
+  input.value = ""; saveData(); renderFeed(); toast("Posted to the commission feed");
+  if (location.hash === "#market") $("#feedTop").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-post],[data-edit],[data-save],[data-cancel],[data-del]"); if (!b) return;
+  const d = b.dataset, view = b.closest(".view");
+  if (d.post !== undefined) return addPost(b.parentElement.querySelector(".postIn"));
+  if (d.edit) { state.editing = +d.edit; renderFeed(); view.querySelector(".editIn").focus(); }
+  if (d.cancel !== undefined) { state.editing = null; renderFeed(); }
+  if (d.save) {
+    const t = b.closest("article").querySelector(".editIn").value.trim(); if (!t) return toast("Your post cannot be empty");
+    const p = state.posts.find(x => x.id === +d.save);
+    if (t !== p.t) { p.t = t; p.edited = true; }
+    state.editing = null; saveData(); renderFeed();
+  }
+  if (d.del && confirm("Delete this post?")) { state.posts = state.posts.filter(x => x.id !== +d.del); saveData(); renderFeed(); toast("Post deleted"); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("postIn")) addPost(e.target); });
+
+/* ---------- messages ---------- */
+const lastText = c => { const m = c.m[c.m.length - 1]; return m ? (m.me ? "You: " : "") + m.t : "No messages yet"; };
+const chatRow = c => `<button class="msg" data-chat="${esc(c.n)}">${avatar(c.n)}<div><b>${esc(c.n)}</b><small>${esc(lastText(c))}</small></div><span>&#8250;</span></button>`;
+function renderMsgs() { $("#msgs").innerHTML = state.chats.slice(0, 4).map(chatRow).join(""); }
+function renderChat() {
+  const c = state.chats.find(x => x.n === state.chat);
+  $("#chatBack").style.visibility = c ? "visible" : "hidden";
+  $("#chatForm").style.display = c ? "flex" : "none";
+  $("#chatWho").innerHTML = c ? avatar(c.n) + `<b>${esc(c.n)}</b>` : "<b>Messages</b>";
+  $("#chatBody").innerHTML = !c ? state.chats.map(chatRow).join("")
+    : c.m.map(m => `<div class="bubble ${m.me ? "me" : ""}">${esc(m.t)}${m.at ? `<small>${when(m.at)}</small>` : ""}</div>`).join("")
+      || `<p class="mut">Say hello to ${esc(c.n)}.</p>`;
+  $("#chatBody").scrollTop = c ? $("#chatBody").scrollHeight : 0;
+}
+function openChat(name, about) {
+  closePop(); state.chat = name || null;
+  if (name && !state.chats.some(c => c.n === name)) state.chats.unshift({ n: name, m: [] });
+  $("#chatIn").value = about ? `Hi! I'm interested in your request: "${about}"` : "";
+  renderChat(); renderMsgs(); open("#mChat"); if (name) $("#chatIn").focus();
+}
+function closeChat() { close("#mChat"); state.chats = state.chats.filter(c => c.m.length); renderMsgs(); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-chat],[data-inbox]");
+  if (b) openChat(b.dataset.chat, b.dataset.about);
+});
+$("#chatForm").onsubmit = e => {
+  e.preventDefault();
+  const t = $("#chatIn").value.trim(), i = state.chats.findIndex(c => c.n === state.chat); if (!t || i < 0) return;
+  const [c] = state.chats.splice(i, 1); c.m.push({ me: true, t, at: new Date().toISOString() }); state.chats.unshift(c);
+  $("#chatIn").value = ""; saveData(); renderChat(); renderMsgs();
+};
+$("#chatBack").onclick = () => { state.chats = state.chats.filter(c => c.m.length); openChat(); };
+$("#chatClose").onclick = closeChat;
+$("#mChat").onclick = e => { if (e.target.id === "mChat") closeChat(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#mChat").classList.contains("on")) closeChat(); });
+window.addEventListener("hashchange", () => { if ($("#mChat").classList.contains("on")) closeChat(); });
+/* save after favorites and payments change */
+document.addEventListener("click", e => { if (e.target.dataset.f || e.target.id === "payBtn") saveData(); });
+
 /* ---------- init ---------- */
-renderAuth(); renderDashboard(); renderArtists(); renderLearn(); route();
+loadData(); renderAuth(); renderLearn(); route();

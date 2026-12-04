@@ -59,11 +59,12 @@
       </div>
       <div class="bar2">Featured Artworks</div>
       <div class="fa" id="featured"></div>
-      <h3 class="ocr-h">Open Commission Requests</h3>
-      <div class="card2" id="ocr"></div>
+      <h3 class="ocr-h">Commission Feed</h3>
+      <div class="card2 composer"><span data-myav></span><input class="postIn" maxlength="500" placeholder="Post your commission request..."><button class="chip g" data-post>Post</button></div>
+      <div class="feed"></div>
     </div>
     <aside>
-      <div class="card2"><h4>Messages</h4><div id="msgs"></div><a class="va" href="#profile">View all</a></div>
+      <div class="card2"><h4>Messages</h4><div id="msgs"></div><button class="va" data-inbox>View all</button></div>
       <div class="card2 quote"><h4>Today’s Motivation</h4><p id="quote"></p></div>
     </aside>
   </div>
@@ -83,6 +84,8 @@
       <div class="card2 mbanner"><div><h2 class="serif">Commission Marketplace</h2><p class="sub2">Hire talented artists or offer your creative services.</p>
         <div class="row"><a class="plus" href="#request">+</a><a class="chip g" href="#request">Request Commission</a></div></div>
         <img src="images/starry.png" alt="The Starry Night"></div>
+      <div class="bar2" id="feedTop">Commission Feed</div>
+      <div class="feed"></div>
       <div class="row tools"><input id="q" placeholder="Search artist, artwork…"><select id="flt"></select>
         <select id="sort"><option value="rating">Sort: Rating</option><option value="price">Sort: Price</option><option value="days">Sort: Delivery</option></select></div>
       <div class="bar2">Artists Commission Cards</div>
@@ -93,8 +96,8 @@
       <div class="card2 feat"><b>Dhayan Iligan</b><div class="stars">★★★★★</div>
         <div class="face big"><img src="images/profile.png" alt=""></div>
         <p>Sketch, Portrait, Digital Art</p><small>Price: $20–$100 · Delivery: 2–3 days</small>
-        <div class="row" style="justify-content:center;margin-top:10px"><button class="chip y" data-view="Dhayan Iligan">View Details</button><button class="chip g" data-hire="Bob Ross">Message</button></div></div>
-      <div class="card2 post"><h4>Post a commission request</h4><div class="wish"><input id="wishIn" placeholder="Write your wishlist"><button class="chip" id="wishBtn">✎</button></div></div>
+        <div class="row" style="justify-content:center;margin-top:10px"><button class="chip y" data-view="Dhayan Iligan">View Details</button><button class="chip g" data-chat="Dhayan Iligan">Message</button></div></div>
+      <div class="card2 post"><h4>Post a commission request</h4><div class="wish"><input class="postIn" maxlength="500" placeholder="Write your wishlist"><button class="chip g" data-post>Post</button></div></div>
     </aside>
   </div>
 </section>
@@ -153,7 +156,7 @@
 </section>
 
 <section class="view" id="v-profile">
-  <div class="card row"><div style="width:90px;height:90px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#888;font-size:2.4rem">☺</div>
+  <div class="card row"><label class="photo" title="Change profile photo"><span data-myav></span><small>Change photo</small><input type="file" id="avFile" accept="image/*" hidden></label>
     <div><h2>@<span class="uname">Artist</span></h2><span class="mut">Beginner</span></div></div>
   <div class="tabs" id="ptabs"></div>
   <div class="card" id="pbody"></div>
@@ -188,6 +191,12 @@
     <div class="billrow"><button id="billBtn"></button></div>
   </div>
 </div>
+
+<div class="modal" id="mChat" role="dialog" aria-modal="true"><div class="chat">
+  <div class="chead"><button id="chatBack" aria-label="All messages">&#8249;</button><span id="chatWho"></span><button id="chatClose" aria-label="Close">&times;</button></div>
+  <div id="chatBody"></div>
+  <form id="chatForm"><input id="chatIn" maxlength="500" placeholder="Write a message..." autocomplete="off"><button class="chip g">Send</button></form>
+</div></div>
 
 <div id="sideBg"></div>
 <aside id="side"><img class="side-logo" src="images/logo.png" alt="Diafy">

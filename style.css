@@ -256,3 +256,40 @@ body.in #topbar{display:flex;flex:1;align-items:center;gap:16px}
 #billBtn{border:0;border-radius:999px;padding:13px 62px;background:#ddd;color:#111;font-family:"Josefin Sans",sans-serif;font-weight:600;text-transform:uppercase;cursor:pointer;transition:.25s}
 #billBtn:hover{background:#fff;transform:translateY(-2px)}
 @media(max-width:760px){.pbanner{padding:20px}.pbanner img{display:none}.plan{min-height:0}.pgrid .pcol:last-child{padding-bottom:0}}
+
+/* ===== commission feed ===== */
+.pav{width:38px;height:38px;flex:none;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-weight:700;font-size:.95rem;color:#fff}
+.composer{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.composer input{margin:0;border-radius:999px;font-size:.78rem}
+.post-item header{display:flex;align-items:center;gap:10px}
+.post-item header div{flex:1;display:flex;flex-direction:column;font-size:.82rem}
+.post-item header small{color:var(--mut);font-size:.65rem;margin-top:2px}
+.post-item p{font-size:.84rem;line-height:1.5;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-item textarea{margin:12px 0;resize:vertical}
+.price-tag{background:#f7e04a;color:#14122e;border-radius:999px;padding:3px 12px;font-size:.65rem;font-weight:700;white-space:nowrap}
+.acts{display:flex;gap:8px;justify-content:flex-end}
+.chip.r{background:#ff6b7a}
+.photo{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.photo .pav{width:90px;height:90px;font-size:2.2rem}
+.photo small{font-size:.6rem}
+
+/* ===== messages ===== */
+button.msg{width:100%;text-align:left;color:#fff;background:transparent;cursor:pointer}
+button.msg:hover{background:rgba(255,255,255,.12)}
+button.msg div{min-width:0}
+button.msg small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .pav{width:30px;height:30px;font-size:.75rem}
+button.va{width:100%;background:none;border:0;color:#fff;cursor:pointer;padding:6px}
+button.va:hover{text-decoration:underline}
+#mChat{z-index:26}
+.chat{width:min(420px,100%);height:min(560px,100%);display:flex;flex-direction:column;border-radius:16px;border:1px solid var(--line);background:rgba(30,20,60,.97);overflow:hidden}
+.chead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chead>button{background:none;border:0;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer}
+#chatWho{flex:1;display:flex;align-items:center;gap:10px;font-family:"Josefin Sans",sans-serif;letter-spacing:.08em}
+#chatBody{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+#chatBody .msg{flex:none}
+.bubble{align-self:flex-start;max-width:80%;padding:9px 13px;border-radius:14px;background:rgba(255,255,255,.14);font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.me{align-self:flex-end;background:#6a2ad9}
+.bubble small{display:block;margin-top:4px;font-size:.58rem;opacity:.7}
+#chatForm{gap:8px;align-items:center;padding:12px;border-top:1px solid var(--line)}
+#chatForm input{margin:0;border-radius:999px;font-size:.78rem}

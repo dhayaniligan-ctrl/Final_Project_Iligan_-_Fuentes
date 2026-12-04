@@ -441,3 +441,6 @@ button.note.new{background:rgba(255,59,78,.16);border-left:3px solid #ff3b4e}
 .lv-card.lv-demo{cursor:not-allowed;opacity:.75}
 .lv-card.lv-demo:hover{transform:none;border-color:rgba(255,255,255,.22)}
 .lv-card.lv-demo .lv-pl span{background:rgba(255,255,255,.3);color:#fff;padding-left:0}
+
+/* ===== Diafy logo wordmark font ===== */
+.logo span{font-family:"Russo One","Arial Black",sans-serif;font-style:normal;font-weight:400;letter-spacing:.06em;font-size:1.45rem;line-height:1}

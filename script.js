@@ -10,7 +10,9 @@ const ARTISTS = [
   { n: "Claude Monet", s: "Impressionism", p: 55, d: 3, r: 4, c: "#6a9ec8" },
   { n: "Wassily Kandinsky", s: "Abstract", p: 45, d: 2, r: 4, c: "#8a3dff" }
 ];
-const FEATURED = [["Edvard Munch","The Scream","#d9622b"],["Johannes Vermeer","Girl with a Pearl Earring","#1f3d6e"],["Gustav Klimt","The Kiss","#c9a227"]];
+const FEATURED = [["Edvard Munch","The Scream","scream"],["Johannes Vermeer","The Girl With the Pearl Earring","pearl-earring"],["Gustav Klimt","The Kiss","the-kiss"]];
+const MSGSUB = ["Hi! Are you available for a commission?","Loved your latest artwork!","Can we talk about my request?","Sent you a reference photo."];
+const OCR = [["Looking for anime-style portrait??","$30"],["Logo design for small business.","$30"]];
 const VIDEOS = {
   "How to Shade Properly": "videos/shading.mp4",
   "Color Theory Basics": "videos/color-theory.mp4",
@@ -33,7 +35,7 @@ function open(id) { $(id).classList.add("on"); }
 function close(id) { $(id).classList.remove("on"); }
 
 /* ---------- router ---------- */
-const PROTECTED = ["dashboard", "request", "profile", "learn", "market", "pricing"];
+const PROTECTED = ["dashboard", "analytics", "request", "profile", "learn", "market", "pricing"];
 function markNav() {
   const v = location.hash.slice(1) || "home";
   $$("nav #links a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + v));
@@ -42,10 +44,13 @@ function route() {
   let v = location.hash.slice(1) || "home";
   if (v === "login" || v === "signup") { setAuth(v, false); v = "auth"; }
   else if (!$("#v-" + v)) v = "home";
+  if (v === "home" && state.user) { v = "dashboard"; history.replaceState(null, "", "#dashboard"); }
   if (PROTECTED.includes(v) && !state.user) {
     state.next = v; history.replaceState(null, "", "#home"); v = "home"; openGate();
   }
   document.body.classList.toggle("auth", v === "auth");
+  document.body.classList.toggle("in", !!state.user && v !== "auth");
+  closeSide(); closePop();
   $$(".view").forEach(el => el.classList.toggle("on", el.id === "v-" + v));
   markNav();
   if (v === "profile") renderProfile(state.tab || "Uploads");
@@ -106,9 +111,13 @@ function submitAuth() {
     state.user = val("aEmail").split("@")[0];
   }
   renderAuth();
-  $("#okTitle").textContent = mode === "signup" ? "Account Created!" : "Login Successful!";
+  $("#okTitle").textContent = mode === "signup" ? "Sign Up Successful!" : "Login Successful!";
   open("#mOk");
 }
+function enterApp() { const n = state.next || "dashboard"; state.next = null; location.hash = n; route(); }
+$("#okBtn").onclick = () => { close("#mOk"); if (mode === "signup") open("#mTerms"); else enterApp(); };
+$("#agreeBtn").onclick = () => { close("#mTerms"); enterApp(); };
+function doLogout() { state.user = null; closeSide(); closePop(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.switch) { e.preventDefault(); history.replaceState(null, "", "#" + t.dataset.switch); setAuth(t.dataset.switch, true); }
@@ -116,48 +125,100 @@ document.addEventListener("click", e => {
   if (t.dataset.submit !== undefined) submitAuth();
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("#authCard")) submitAuth(); });
+
+/* ---------- top bar, burger menu, pop-ups ---------- */
+const ic = (n, cls) => `<img src="images/${n}.png" alt="">`;
 function renderAuth() {
   const u = state.user;
-  const links = [["home", "Home"], ["market", "Commission"], ["dashboard", "Dashboard"], ["pricing", "Pricing"], ["learn", "Learn"], ["about", "About"]];
-  $("#links").innerHTML = u ? links.map(l => `<a href="#${l[0]}">${l[1]}</a>`).join("") : `<a href="#about">About</a>`;
-  $("#authArea").innerHTML = u
-    ? `<a class="pill" href="#profile">@${u}</a><button class="pill" id="out">Log out</button>`
-    : `<a class="pill" href="#signup">Sign up</a><a class="pill" href="#login">Log in</a>`;
+  $("#links").innerHTML = u ? "" : `<a href="#about">About</a>`;
+  $("#authArea").innerHTML = `<a class="pill" href="#signup">Sign up</a><a class="pill" href="#login">Log in</a>`;
+  $("#topbar").innerHTML = u ? `<label class="gs"><input id="gsearch" placeholder="Search artist, artwork..."></label>
+    <button class="ib" data-go="analytics" title="Analytics">${ic("analytics")}</button>
+    <button class="ib" data-go="Favorited" title="Favorites">${ic("favorites")}</button>
+    <div class="tpill"><button class="ib" data-go="Requests" title="Cart / requests">${ic("cart")}</button>
+    <button class="ib" data-pop="bell" title="Notifications">${ic("notifications")}</button>
+    <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
+    <button class="ib me" data-pop="me" title="Account">${ic("profile")}</button><span class="caret">&#9662;</span></div>` : "";
   $$(".uname").forEach(e => e.textContent = u || "Artist");
-  const o = $("#out"); if (o) o.onclick = () => { state.user = null; renderAuth(); location.hash = "home"; toast("Logged out"); };
   markNav();
 }
-$("#okBtn").onclick = () => { close("#mOk"); const n = state.next || "dashboard"; state.next = null; location.hash = n; };
+const side = () => $("#side"), sbg = () => $("#sideBg");
+function openSide() { side().classList.add("on"); sbg().classList.add("on"); }
+function closeSide() { side().classList.remove("on"); sbg().classList.remove("on"); }
+function closePop() { $("#pop").classList.remove("on"); $("#pop").dataset.k = ""; }
+function goTab(t) { state.tab = t; if (location.hash === "#profile") renderProfile(t); else location.hash = "profile"; }
+function togglePop(k, btn) {
+  const p = $("#pop");
+  if (p.dataset.k === k && p.classList.contains("on")) return closePop();
+  const html = {
+    bell: `<h4>Notifications</h4><p>Jennie Kim sent you a message</p><p>Request #001 is pending</p><p>New tutorial: Color Theory Basics</p>`,
+    gear: `<h4>Settings</h4><p>Signed in as @${state.user}</p><a href="#pricing">Pricing plans</a><a href="#about">About Diafy</a><button data-act="logout">Log out</button>`,
+    me: `<h4>@${state.user}</h4><a href="#profile">My profile</a><button data-go="Transactions">Transactions</button><button data-act="logout">Log out</button>`
+  }[k];
+  p.innerHTML = html; p.dataset.k = k;
+  const r = btn.getBoundingClientRect();
+  p.style.top = (r.bottom + 10) + "px"; p.style.left = Math.max(8, Math.min(innerWidth - 250, r.right - 230)) + "px";
+  p.classList.add("on");
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-go],[data-pop],[data-act],#burger,#sideBg");
+  if (!el) { if (!e.target.closest("#pop")) closePop(); return; }
+  if (el.id === "burger") openSide();
+  else if (el.id === "sideBg") closeSide();
+  else if (el.dataset.act === "logout") doLogout();
+  else if (el.dataset.pop) togglePop(el.dataset.pop, el);
+  else if (el.dataset.go) { closePop(); el.dataset.go === "analytics" ? (location.hash = "analytics") : goTab(el.dataset.go); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeSide(); closePop(); }
+  if (e.key === "Enter" && e.target.id === "gsearch") { $("#q").value = e.target.value; location.hash = "market"; route(); renderArtists(); }
+});
+$("#side").addEventListener("click", e => { if (e.target.tagName === "A") closeSide(); });
 
 /* ---------- dashboard ---------- */
 function renderDashboard() {
-  $("#featured").innerHTML = FEATURED.map((f, i) => `<div class="card"><button class="heart" data-f="f${i}">♥</button><b>${f[0]}</b>
-    <div class="thumb" style="background:linear-gradient(160deg,${f[2]},#14122e)"></div><span class="mut">${f[1]}</span></div>`).join("");
-  $("#msgs").innerHTML = MSGS.map(m => `<div class="row" style="padding:6px 0"><span style="width:28px;height:28px;border-radius:50%;background:var(--pink);display:inline-block"></span>${m}</div>`).join("");
-  $("#quote").textContent = QUOTES[new Date().getDate() % QUOTES.length];
+  $("#featured").innerHTML = FEATURED.map(f => `<div class="fcard"><div class="fh"><span>${f[0]}</span><button class="heart ${state.favs.has(f[1]) ? "on" : ""}" data-f="${f[1]}">♥</button></div><img src="images/${f[2]}.png" alt="${f[1]}"><p>${f[1]}</p></div>`).join("");
+  $("#msgs").innerHTML = MSGS.map((m, i) => `<div class="msg"><span class="av" style="background:hsl(${300 + i * 25},60%,55%)"></span><div><b>${m}</b><small>${MSGSUB[i]}</small></div><span>&#8964;</span></div>`).join("");
+  $("#quote").textContent = "“" + QUOTES[0] + "”";
+  $("#ocr").innerHTML = OCR.map((o, i) => `<div class="orow"><span class="av" style="background:hsl(${i * 140 + 20},50%,70%)"></span><span class="t">${o[0]}</span><span class="price-pill">${o[1]}</span></div>`).join("");
   $("#bars").innerHTML = [30, 45, 62, 90].map((w, i) => `<div class="mut" style="font-size:.8rem">Week ${i + 1} · ${peso(w * 100)}</div><div class="bar" style="width:${w}%"></div>`).join("");
 }
 
 /* ---------- marketplace ---------- */
 function renderArtists() {
-  const q = $("#q").value.toLowerCase(), k = $("#sort").value;
-  const list = ARTISTS.filter(a => (a.n + a.s).toLowerCase().includes(q))
+  const q = $("#q").value.toLowerCase(), k = $("#sort").value, f = $("#flt").value;
+  const list = ARTISTS.filter(a => (a.n + a.s).toLowerCase().includes(q) && (!f || a.s === f))
     .sort((a, b) => k === "rating" ? b.r - a.r : a[k] - b[k]);
-  $("#artists").innerHTML = list.map(a => `<div class="card">
-    <button class="heart ${state.favs.has(a.n) ? "on" : ""}" data-f="${a.n}">♥</button><b>${a.n}</b><div>${"★".repeat(a.r)}</div>
-    <div class="thumb" style="background:linear-gradient(160deg,${a.c},#14122e)"></div>
-    <div class="mut" style="font-size:.85rem">${a.s}<br>Price: $${a.p}–$${a.p * 2} · Delivery ${a.d}–${a.d + 1} days</div>
-    <div class="row" style="margin-top:10px"><button class="btn y" data-view="${a.n}">View</button><button class="btn g" data-hire="${a.n}">Hire</button></div></div>`).join("")
+  $("#artists").innerHTML = list.map(a => `<div class="acard2">
+    <button class="heart ${state.favs.has(a.n) ? "on" : ""}" data-f="${a.n}">♥</button><b>${a.n}</b><div class="stars">${"★".repeat(a.r)}</div>
+    <div class="face" style="background:linear-gradient(160deg,${a.c},#14122e)"><img src="images/profile.png" alt=""></div>
+    <small>${a.s}</small><small>Price: $${a.p}–$${a.p * 2} · Delivery ${a.d}–${a.d + 1} days</small>
+    <div class="row" style="justify-content:center;margin-top:6px"><button class="chip y" data-view="${a.n}">View Details</button><button class="chip g" data-hire="${a.n}">Message</button></div></div>`).join("")
     || `<p class="mut">No artists match your search.</p>`;
   $("#rArtist").innerHTML = ARTISTS.map(a => `<option>${a.n}</option>`).join("");
 }
+$("#flt").innerHTML = `<option value="">Filter: All</option>` + [...new Set(ARTISTS.map(a => a.s))].map(s => `<option>${s}</option>`).join("");
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.f) { const f = t.dataset.f; state.favs.has(f) ? state.favs.delete(f) : state.favs.add(f); t.classList.toggle("on"); }
   if (t.dataset.hire) { $("#rArtist").value = t.dataset.hire; location.hash = "request"; }
   if (t.dataset.view) toast(t.dataset.view + " – portfolio coming soon");
 });
-$("#q").oninput = $("#sort").onchange = renderArtists;
+$("#q").oninput = $("#sort").onchange = $("#flt").onchange = renderArtists;
+$("#wishBtn").onclick = () => { const v = $("#wishIn").value.trim(); if (!v) return toast("Write your wishlist first"); state.reqs.push(v + " (open request) – Pending"); $("#wishIn").value = ""; toast("Request posted!"); };
+
+/* ---------- background glow follows the cursor ---------- */
+(function () {
+  let tx = innerWidth * .15, ty = innerHeight * .9, x = tx, y = ty, last = 0;
+  addEventListener("mousemove", e => { tx = e.clientX; ty = e.clientY; last = performance.now(); });
+  addEventListener("touchmove", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; last = performance.now(); }, { passive: true });
+  (function loop(t) {
+    if (t - last > 4000) { tx = innerWidth * (.5 + .4 * Math.sin(t / 4500)); ty = innerHeight * (.65 + .3 * Math.cos(t / 6000)); }
+    x += (tx - x) * .06; y += (ty - y) * .06;
+    const r = document.documentElement.style; r.setProperty("--mx", x + "px"); r.setProperty("--my", y + "px");
+    requestAnimationFrame(loop);
+  })(0);
+})();
 
 /* ---------- request + payment ---------- */
 $$("input[name=dt]").forEach(r => r.onchange = () => $("#addr").style.display = r.value === "physical" ? "block" : "none");

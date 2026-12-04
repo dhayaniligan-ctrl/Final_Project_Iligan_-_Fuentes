@@ -33,41 +33,101 @@ function open(id) { $(id).classList.add("on"); }
 function close(id) { $(id).classList.remove("on"); }
 
 /* ---------- router ---------- */
-const PROTECTED = ["dashboard", "request", "profile"];
+const PROTECTED = ["dashboard", "request", "profile", "learn", "market", "pricing"];
+function markNav() {
+  const v = location.hash.slice(1) || "home";
+  $$("nav #links a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + v));
+}
 function route() {
   let v = location.hash.slice(1) || "home";
-  if (!$("#v-" + v)) v = "home";
-  if (PROTECTED.includes(v) && !state.user) { toast("Please log in first"); v = "login"; }
+  if (v === "login" || v === "signup") { setAuth(v, false); v = "auth"; }
+  else if (!$("#v-" + v)) v = "home";
+  if (PROTECTED.includes(v) && !state.user) {
+    state.next = v; history.replaceState(null, "", "#home"); v = "home"; openGate();
+  }
+  document.body.classList.toggle("auth", v === "auth");
   $$(".view").forEach(el => el.classList.toggle("on", el.id === "v-" + v));
-  $$("nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + v));
+  markNav();
   if (v === "profile") renderProfile(state.tab || "Uploads");
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 
+/* ---------- start-your-journey pop-up ---------- */
+function openGate() { $("#gate").classList.add("on"); }
+function closeGate() { $("#gate").classList.remove("on"); }
+$("#gate").onclick = e => {
+  if (e.target.id === "gate") closeGate();
+  const g = e.target.dataset.g;
+  if (g) { closeGate(); setTimeout(() => { location.hash = g; }, 250); }
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeGate(); });
+
 /* ---------- auth ---------- */
-let signup = false;
-function renderAuth() {
-  $("#authArea").innerHTML = state.user
-    ? `<a class="btn" href="#profile">@${state.user}</a> <button class="btn" id="out">Log out</button>`
-    : `<a class="btn" href="#login">Log in</a>`;
-  $$(".uname").forEach(e => e.textContent = state.user || "Artist");
-  const out = $("#out"); if (out) out.onclick = () => { state.user = null; renderAuth(); location.hash = "home"; toast("Logged out"); };
+let mode = "login";
+const SOCIALS = `<div class="soc"><button class="sb" data-soon="Facebook">f</button><button class="sb" data-soon="Instagram">ig</button><button class="sb" data-soon="Google">G</button></div>`;
+const FORMS = {
+  login: `<h2>Login</h2>
+    <input type="text" id="aUser" placeholder="Username" autocomplete="username">
+    <input type="password" id="aPass" placeholder="Password" autocomplete="current-password">
+    <div class="opts"><label><input type="checkbox">Remember me</label><a href="#" data-soon="Password reset">Forgot password?</a></div>
+    <button class="main" data-submit>Login</button><div class="or">or sign in with</div>${SOCIALS}
+    <div class="sw">Don’t have an account? <a href="#signup" data-switch="signup">SIGN UP</a></div>`,
+  signup: `<h2>Sign up</h2>
+    <input type="email" id="aEmail" placeholder="Email" autocomplete="email">
+    <input type="password" id="aPass" placeholder="Password" autocomplete="new-password">
+    <input type="password" id="aPass2" placeholder="Confirm Password" autocomplete="new-password">
+    <div class="opts"><label><input type="checkbox">Remember me</label></div>
+    <button class="main" data-submit>Sign up</button><div class="or">or sign up with</div>${SOCIALS}
+    <div class="sw">Already have an account? <a href="#login" data-switch="login">LOG IN</a></div>`
+};
+function setAuth(m, animate) {
+  mode = m;
+  const wrap = $("#authWrap");
+  const paint = () => {
+    wrap.className = "auth-wrap " + m;
+    $("#authPics").className = "collage " + (m === "login" ? "col-b" : "col-a");
+    document.body.classList.toggle("flip", m === "login");
+    $("#authCard").innerHTML = FORMS[m];
+  };
+  if (animate) { wrap.classList.add("out"); setTimeout(paint, 280); } else paint();
 }
-$("#swLink").onclick = e => {
-  e.preventDefault(); signup = !signup;
-  $("#loginTitle").textContent = $("#lBtn").textContent = signup ? "Sign up" : "Login";
-  $("#swText").textContent = signup ? "Already have an account?" : "Don’t have an account?";
-  $("#swLink").textContent = signup ? "Log in" : "Sign up";
-};
-$("#lBtn").onclick = () => {
-  const em = $("#lEmail").value.trim(), pw = $("#lPass").value;
-  if (!/^\S+@\S+\.\S+$/.test(em)) return toast("Enter a valid email");
-  if (pw.length < 4) return toast("Password must be at least 4 characters");
-  state.user = em.split("@")[0]; renderAuth();
-  $("#okTitle").textContent = signup ? "Account Created!" : "Login Successful!"; open("#mOk");
-};
-$("#okBtn").onclick = () => { close("#mOk"); location.hash = "dashboard"; };
+function submitAuth() {
+  const val = id => ($("#" + id) ? $("#" + id).value.trim() : "");
+  const pw = val("aPass");
+  if (mode === "login") {
+    if (val("aUser").length < 3) return toast("Enter your username (at least 3 characters)");
+    if (pw.length < 4) return toast("Password must be at least 4 characters");
+    state.user = val("aUser");
+  } else {
+    if (!/^\S+@\S+\.\S+$/.test(val("aEmail"))) return toast("Enter a valid email");
+    if (pw.length < 6) return toast("Password must be at least 6 characters");
+    if (pw !== val("aPass2")) return toast("Passwords do not match");
+    state.user = val("aEmail").split("@")[0];
+  }
+  renderAuth();
+  $("#okTitle").textContent = mode === "signup" ? "Account Created!" : "Login Successful!";
+  open("#mOk");
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.switch) { e.preventDefault(); history.replaceState(null, "", "#" + t.dataset.switch); setAuth(t.dataset.switch, true); }
+  if (t.dataset.soon) { e.preventDefault(); toast(t.dataset.soon + " coming soon"); }
+  if (t.dataset.submit !== undefined) submitAuth();
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("#authCard")) submitAuth(); });
+function renderAuth() {
+  const u = state.user;
+  const links = [["home", "Home"], ["market", "Commission"], ["dashboard", "Dashboard"], ["pricing", "Pricing"], ["learn", "Learn"], ["about", "About"]];
+  $("#links").innerHTML = u ? links.map(l => `<a href="#${l[0]}">${l[1]}</a>`).join("") : `<a href="#about">About</a>`;
+  $("#authArea").innerHTML = u
+    ? `<a class="pill" href="#profile">@${u}</a><button class="pill" id="out">Log out</button>`
+    : `<a class="pill" href="#signup">Sign up</a><a class="pill" href="#login">Log in</a>`;
+  $$(".uname").forEach(e => e.textContent = u || "Artist");
+  const o = $("#out"); if (o) o.onclick = () => { state.user = null; renderAuth(); location.hash = "home"; toast("Logged out"); };
+  markNav();
+}
+$("#okBtn").onclick = () => { close("#mOk"); const n = state.next || "dashboard"; state.next = null; location.hash = n; };
 
 /* ---------- dashboard ---------- */
 function renderDashboard() {

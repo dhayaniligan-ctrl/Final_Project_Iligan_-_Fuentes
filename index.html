@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diafy – Create. Learn. Commission.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav>
+  <a id="back" href="#home" aria-label="Back">&#8249;</a>
   <a class="logo" href="#home">Diafy</a>
-  <a href="#home">Home</a><a href="#market">Commission</a><a href="#dashboard">Dashboard</a>
-  <a href="#pricing">Pricing</a><a href="#learn">Learn</a><a href="#about">About</a>
+  <span id="links"></span>
   <span id="authArea"></span>
 </nav>
 
@@ -19,26 +21,27 @@
   <div class="hero">
     <div>
       <h1>Create.<br>Learn.<br>Commission.</h1>
-      <p class="mut">Your complete hub for art services, learning, and creative collaboration.</p>
-      <div class="row"><a class="btn" href="#request">Request Commission</a><a class="btn" href="#learn">Start Learning</a></div>
+      <p class="sub">Your complete hub for art services, learning, and creative collaboration.</p>
+      <div class="row"><a class="btn glass" href="#request">Request Commission</a><a class="btn glass" href="#learn">Start Learning</a></div>
     </div>
-    <div class="collage">
-      <div class="art" style="left:30%;top:0;width:60%;height:38%;background:radial-gradient(circle at 40% 50%,#e8f3ff 0 6%,#2f6fb0 8%,#14386b)"></div>
-      <div class="art" style="left:8%;top:22%;width:42%;height:62%;background:linear-gradient(160deg,#a58a52,#3b2a14)"></div>
-      <div class="art" style="left:58%;top:36%;width:36%;height:62%;background:linear-gradient(180deg,#9fd0f0,#6aa05b)"></div>
-      <div class="art" style="left:0;top:62%;width:45%;height:36%;background:radial-gradient(circle at 70% 30%,#f3d23a 0 8%,transparent 9%),linear-gradient(120deg,#1c3f9b,#0f1f52)"></div>
+    <div class="collage col-a">
+      <img class="pic p-fl" src="images/flower.png" alt="Water lilies">
+      <img class="pic p-mo" src="images/monalisa.png" alt="Mona Lisa">
+      <img class="pic p-um" src="images/umbrella.png" alt="Woman with a Parasol">
+      <img class="pic p-st" src="images/starry.png" alt="The Starry Night">
     </div>
   </div>
 </section>
 
-<section class="view" id="v-login">
-  <div class="card" style="max-width:420px;margin:40px auto">
-    <h2 id="loginTitle">Login</h2>
-    <label>Email</label><input id="lEmail" type="email" placeholder="you@email.com">
-    <label>Password</label><input id="lPass" type="password" placeholder="••••••••">
-    <button class="btn g" style="width:100%" id="lBtn">Login</button>
-    <p class="mut" style="font-size:.85rem">
-      <span id="swText">Don’t have an account?</span> <a href="#" id="swLink" style="color:var(--green)">Sign up</a></p>
+<section class="view" id="v-auth">
+  <div class="auth-wrap login" id="authWrap">
+    <div class="acard" id="authCard"></div>
+    <div class="collage col-b" id="authPics">
+      <img class="pic p-fl" src="images/flower.png" alt="Water lilies">
+      <img class="pic p-mo" src="images/monalisa.png" alt="Mona Lisa">
+      <img class="pic p-um" src="images/umbrella.png" alt="Woman with a Parasol">
+      <img class="pic p-st" src="images/starry.png" alt="The Starry Night">
+    </div>
   </div>
 </section>
 
@@ -129,6 +132,7 @@
   <div class="card" id="pbody"></div>
 </section>
 </main>
+<footer class="foot">&copy; 2026 Diafy | All Rights Reserved<div class="soc"><span class="sb">f</span><span class="sb">ig</span><span class="sb">yt</span></div></footer>
 
 <div class="modal" id="mOk"><div class="box glass-box" style="text-align:center"><h2 id="okTitle">Login Successful!</h2><div class="ok">✓</div><button class="btn" id="okBtn">OK</button></div></div>
 
@@ -146,6 +150,9 @@
   <p>Company: <b>DIAFY</b><br>Payment method: <b id="rcM"></b><br>Total amount: <b id="rcT"></b></p>
   <button class="btn" style="background:#1a7bd9;border-color:#1a7bd9" id="rcBtn">Back to DIAFY</button>
 </div></div>
+
+<div id="gate"><div class="gate-card"><h2>Start your fruitful journey!</h2>
+  <div class="row" style="justify-content:center"><button class="gbtn sg" data-g="signup">Sign up</button><button class="gbtn lg" data-g="login">Log in</button></div></div></div>
 
 <div class="toast" id="toast"></div>
 

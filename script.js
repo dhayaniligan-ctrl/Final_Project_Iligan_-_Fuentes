@@ -36,6 +36,41 @@ const VIDEOS = {
   "Master These 4": "videos/master-these-4.mp4",
   "A Gentle Start": "videos/a-gentle.mp4"
 };
+const TUT_INFO = {
+  "How to Shade Properly": "Learn how to add light and shadow so flat shapes look solid and three-dimensional.",
+  "Color Theory Basics": "A beginner’s look at the color wheel and how colors work well together.",
+  "Master These 4": "Four essential skills every beginner artist should practice first.",
+  "A Gentle Start": "A relaxed introduction for anyone picking up a pencil or brush for the first time."
+};
+/* VIDEO CREDITS: fill in "by" (creator name or channel) and "url" (link to the original video) for each file.
+   Leave them empty and only the general educational-use note is shown. */
+const CREDITS = {
+  "videos/a-gentle.mp4": { by: "", url: "" },
+  "videos/anchor-point.mp4": { by: "", url: "" },
+  "videos/animate-procreate.mp4": { by: "", url: "" },
+  "videos/animate-walking.mp4": { by: "", url: "" },
+  "videos/character-builds.mp4": { by: "", url: "" },
+  "videos/character-ideas.mp4": { by: "", url: "" },
+  "videos/color-theory.mp4": { by: "", url: "" },
+  "videos/digital-painting.mp4": { by: "", url: "" },
+  "videos/draw-hands.mp4": { by: "", url: "" },
+  "videos/draw-head.mp4": { by: "", url: "" },
+  "videos/draw-lips.mp4": { by: "", url: "" },
+  "videos/master-these-4.mp4": { by: "", url: "" },
+  "videos/paint-northern-lights.mp4": { by: "", url: "" },
+  "videos/paint-sunset.mp4": { by: "", url: "" },
+  "videos/painting-techniques.mp4": { by: "", url: "" },
+  "videos/render-hand-ibispaint.mp4": { by: "", url: "" },
+  "videos/shading.mp4": { by: "", url: "" },
+  "videos/sketch-procreate.mp4": { by: "", url: "" },
+  "videos/strong-silhouette.mp4": { by: "", url: "" }
+};
+const CREDIT_NOTE = "Shown for educational, non-commercial class-project use. All rights belong to the original creators.";
+function creditHTML(src) {
+  const c = CREDITS[src] || {};
+  const who = !c.by ? "" : /^https?:\/\//.test(c.url || "") ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.by)}</a>` : esc(c.by);
+  return `<small class="credit">${who ? "Video by " + who + ". " : ""}${CREDIT_NOTE}</small>`;
+}
 const TUTS = Object.keys(VIDEOS);
 const STYLES = [["Drawing","#f2d13b"],["Digital Art","#4ab3ff"],["Painting","#52c26a"],["Character Design","#ff8fb3"],["Animation","#ff4a4a"]];
 const PLANS = [
@@ -110,16 +145,16 @@ const FORMS = {
   login: `<h2>Login</h2>
     <input type="text" id="aUser" placeholder="Username" autocomplete="username">
     <input type="password" id="aPass" placeholder="Password" autocomplete="current-password">
-    <div class="opts"><label><input type="checkbox">Remember me</label><a href="#" data-soon="Password reset">Forgot password?</a></div>
+    <div class="opts"><label><input type="checkbox">Remember me</label><a href="#" data-forgot>Forgot password?</a></div>
     <button class="main" data-submit>Login</button><div class="or">or sign in with</div>${SOCIALS}
-    <div class="sw">Don’t have an account? <a href="#signup" data-switch="signup">SIGN UP</a></div>`,
+    <p class="demo-tag">Demo only · logins are simulated. Please don’t use a real password.</p><div class="sw">Don’t have an account? <a href="#signup" data-switch="signup">SIGN UP</a></div>`,
   signup: `<h2>Sign up</h2>
     <input type="email" id="aEmail" placeholder="Email" autocomplete="email">
     <input type="password" id="aPass" placeholder="Password" autocomplete="new-password">
     <input type="password" id="aPass2" placeholder="Confirm Password" autocomplete="new-password">
     <div class="opts"><label><input type="checkbox">Remember me</label></div>
     <button class="main" data-submit>Sign up</button><div class="or">or sign up with</div>${SOCIALS}
-    <div class="sw">Already have an account? <a href="#login" data-switch="login">LOG IN</a></div>`
+    <p class="demo-tag">Demo only · logins are simulated. Please don’t use a real password.</p><div class="sw">Already have an account? <a href="#login" data-switch="login">LOG IN</a></div>`
 };
 function setAuth(m, animate) {
   mode = m;
@@ -157,9 +192,70 @@ document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.switch) { e.preventDefault(); history.replaceState(null, "", "#" + t.dataset.switch); setAuth(t.dataset.switch, true); }
   if (t.dataset.soon) { e.preventDefault(); toast(t.dataset.soon + " coming soon"); }
+  if (t.dataset.forgot !== undefined) { e.preventDefault(); openForgot(); }
   if (t.dataset.submit !== undefined) submitAuth();
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("#authCard")) submitAuth(); });
+
+/* ---------- forgot password (demo: no email is really sent) ---------- */
+const fp = { step: 1, who: "", code: "", tries: 0 };
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const fpNote = (t) => { const m = $("#fpMsg"); if (m) m.textContent = t; };
+function paintForgot() {
+  const s = fp.step, b = $("#fpBox");
+  const dots = `<div class="fp-steps" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${n <= s ? "on" : ""}"></i>`).join("")}</div>`;
+  const msg = `<p class="fp-msg" id="fpMsg" role="alert"></p>`;
+  const demo = `<p class="demo-tag">Demo only · no email is really sent.</p>`;
+  const views = {
+    1: `<h3>Forgot password?</h3><p class="fp-sub">Enter your username or email and we’ll send you a 6-digit code.</p>
+      <input id="fpWho" placeholder="Username or email" autocomplete="username" value="${esc(fp.who)}">${msg}
+      <div class="row fp-acts"><button class="btn g" data-fp="send">Send code</button><button class="btn" data-fp="cancel">Cancel</button></div>${demo}`,
+    2: `<h3>Enter the code</h3><p class="fp-sub">We sent a code to <b>${esc(fp.who)}</b>.</p>
+      <div class="fp-code">Demo code: <b>${fp.code}</b></div>
+      <input id="fpCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code">${msg}
+      <div class="row fp-acts"><button class="btn g" data-fp="verify">Verify</button><button class="btn" data-fp="resend">Resend</button><button class="btn" data-fp="cancel">Cancel</button></div>`,
+    3: `<h3>Create a new password</h3><p class="fp-sub">Choose a password with at least 6 characters.</p>
+      <input id="fpNew" type="password" placeholder="New password" autocomplete="new-password">
+      <input id="fpNew2" type="password" placeholder="Confirm new password" autocomplete="new-password">${msg}
+      <div class="row fp-acts"><button class="btn g" data-fp="save">Update password</button><button class="btn" data-fp="cancel">Cancel</button></div>${demo}`
+  };
+  b.innerHTML = dots + views[s];
+  const f = b.querySelector("input"); if (f) f.focus();
+}
+const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
+function openForgot() { Object.assign(fp, { step: 1, who: "", code: "", tries: 0 }); paintForgot(); open("#mForgot"); }
+function closeForgot() { close("#mForgot"); }
+$("#mForgot").addEventListener("click", e => {
+  if (e.target.id === "mForgot") return closeForgot();
+  const a = e.target.dataset.fp; if (!a) return;
+  const v = id => ($("#" + id) ? $("#" + id).value.trim() : "");
+  if (a === "cancel") return closeForgot();
+  if (a === "send") {
+    const w = v("fpWho"); fp.who = w;
+    if (!w) return fpNote("Enter your username or email.");
+    if (w.includes("@") ? !EMAIL_RE.test(w) : w.length < 3) return fpNote(w.includes("@") ? "That email doesn’t look right." : "Username must be at least 3 characters.");
+    Object.assign(fp, { code: newCode(), tries: 0, step: 2 }); return paintForgot();
+  }
+  if (a === "resend") { Object.assign(fp, { code: newCode(), tries: 0 }); paintForgot(); return fpNote("A new code was sent."); }
+  if (a === "verify") {
+    if (v("fpCode") === fp.code) { fp.step = 3; return paintForgot(); }
+    fp.tries++;
+    if (fp.tries >= 3) { Object.assign(fp, { step: 1, code: "", tries: 0 }); paintForgot(); return fpNote("Too many wrong tries. Please start again."); }
+    return fpNote("Wrong code. " + (3 - fp.tries) + " tr" + (3 - fp.tries === 1 ? "y" : "ies") + " left.");
+  }
+  if (a === "save") {
+    const p1 = v("fpNew"), p2 = v("fpNew2");
+    if (p1.length < 6) return fpNote("Password must be at least 6 characters.");
+    if (p1 !== p2) return fpNote("Passwords do not match.");
+    closeForgot(); toast("Password updated (demo). You can log in now.");
+    const pw = $("#aPass"); if (pw) pw.focus();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (!$("#mForgot").classList.contains("on")) return;
+  if (e.key === "Escape") closeForgot();
+  if (e.key === "Enter") { const b = $("#fpBox .btn.g"); if (b) { e.preventDefault(); b.click(); } }
+});
 
 /* ---------- top bar, burger menu, pop-ups ---------- */
 const ic = n => `<img src="images/${n}.png" alt="">`;
@@ -234,14 +330,50 @@ function renderArtists() {
     <small>${a.s}</small><small>Price: $${a.p}–$${a.p * 2} · Delivery ${a.d}–${a.d + 1} days</small>
     <div class="row" style="justify-content:center;margin-top:6px"><button class="chip y" data-view="${a.n}">View Details</button><button class="chip g" data-chat="${a.n}">Message</button></div></div>`).join("")
     || `<p class="mut">No artists match your search.</p>`;
-  $("#rArtist").innerHTML = ARTISTS.map(a => `<option>${a.n}</option>`).join("");
+  $("#rArtist").innerHTML = [...ARTISTS.map(a => a.n), FEATURED_ARTIST.n].map(n => `<option>${n}</option>`).join("");
 }
 $("#flt").innerHTML = `<option value="">Filter: All</option>` + [...new Set(ARTISTS.map(a => a.s))].map(s => `<option>${s}</option>`).join("");
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.f) { const f = t.dataset.f; state.favs.has(f) ? state.favs.delete(f) : state.favs.add(f); t.classList.toggle("on"); }
-  if (t.dataset.view) toast(t.dataset.view + " – portfolio coming soon");
+  if (t.dataset.view) openArtist(t.dataset.view);
 });
+/* ---------- artist details pop-up ---------- */
+const FEATURED_ARTIST = { n: "Dhayan Iligan", s: "Sketch, Portrait, Digital Art", c: "#6a2ad9", r: 5, price: "$20–$100", days: "2–3 days", life: "", bio: "Diafy’s featured artist, taking commissions for sketches, portraits and digital art." };
+function artistProfile(name) {
+  const a = ARTISTS.find(x => x.n === name);
+  if (a) return { n: a.n, s: a.s, c: a.c, r: a.r, price: `$${a.p}–$${a.p * 2}`, days: `${a.d}–${a.d + 1} days`, life: ARTIST_INFO[a.n][0], bio: ARTIST_INFO[a.n][1] };
+  return name === FEATURED_ARTIST.n ? FEATURED_ARTIST : null;
+}
+function openArtist(name) {
+  const p = artistProfile(name); if (!p) return toast("Profile not available");
+  closePop();
+  const works = Object.entries(ART_INFO).filter(([, w]) => w.by === p.n);
+  const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
+  $("#artBox").innerHTML = `<button class="px" data-av="close" aria-label="Close">&times;</button>
+    <div class="av-head"><div class="face" style="background:linear-gradient(160deg,${p.c},#14122e)"><img src="images/profile.png" alt=""></div>
+      <div><h3>${esc(p.n)}</h3><div class="stars" aria-label="${p.r} out of 5 stars">${"★".repeat(p.r)}</div><span class="av-tag">${esc(p.s)}</span></div></div>
+    <p class="av-bio">${esc(p.bio)}</p>
+    <dl class="av-facts">${fact("Lived", p.life)}${fact("Price", p.price)}${fact("Delivery", p.days)}</dl>
+    ${works.length ? `<h4>Known works</h4><div class="av-works">${works.map(([t, w]) => `<figure><img src="images/${w.img}.png" alt="${esc(t)}" onerror="this.remove()"><figcaption>${esc(t)}<small>${esc(w.when)}</small></figcaption></figure>`).join("")}</div>` : ""}
+    <div class="row av-acts"><button class="chip g" data-av="request" data-n="${esc(p.n)}">Request commission</button><button class="chip y" data-chat="${esc(p.n)}">Message</button><button class="chip" data-av="close">Close</button></div>
+    <small class="credit">Sample listing for a class project. No real commission is created.</small>`;
+  open("#mArtist");
+}
+const closeArtist = () => close("#mArtist");
+$("#mArtist").addEventListener("click", e => {
+  if (e.target.id === "mArtist") return closeArtist();
+  if (e.target.closest("[data-chat]")) return closeArtist();
+  const b = e.target.closest("[data-av]"); if (!b) return;
+  if (b.dataset.av === "close") return closeArtist();
+  if (b.dataset.av === "request") {
+    const n = b.dataset.n; closeArtist(); location.hash = "request";
+    const sel = $("#rArtist"); if (![...sel.options].some(o => o.value === n)) sel.add(new Option(n));
+    sel.value = n;
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#mArtist").classList.contains("on")) closeArtist(); });
+window.addEventListener("hashchange", () => { if ($("#mArtist").classList.contains("on")) closeArtist(); });
 $("#q").oninput = $("#sort").onchange = $("#flt").onchange = renderArtists;
 /* ---------- background glow follows the cursor ---------- */
 (function () {
@@ -339,9 +471,11 @@ function renderLearn() {
 }
 function playVideo(title) {
   const src = VIDEOS[title], box = $("#player");
-  if (!src) { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video coming soon</span></div>`; return; }
+  const info = $("#playerInfo");
+  if (!src) { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video coming soon</span></div>`; info.innerHTML = ""; return; }
   box.innerHTML = `<video controls playsinline preload="metadata" src="${src}"></video>`;
-  box.querySelector("video").onerror = () => { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video not found. Check the file name in the videos folder.</span></div>`; };
+  info.innerHTML = `<h4>${title}</h4><p>${TUT_INFO[title] || ""}</p>${creditHTML(src)}`;
+  box.querySelector("video").onerror = () => { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video not found. Check the file name in the videos folder.</span></div>`; info.innerHTML = ""; };
 }
 document.addEventListener("click", e => {
   if (e.target.dataset.t) playVideo(e.target.dataset.t);
@@ -433,7 +567,7 @@ function playLesson(key) {
   const [name, i] = key.split("|"), v = COURSES[name].vids[+i], box = $("#lvPlayer");
   $$("#lvGrid .lv-card").forEach(c => c.classList.toggle("on", c.dataset.lv === key));
   box.hidden = false;
-  box.innerHTML = `<video controls autoplay playsinline preload="metadata" poster="${v.thumb}" src="${v.src}"></video><h4>${v.t}</h4><p>${v.d}</p>`;
+  box.innerHTML = `<video controls autoplay playsinline preload="metadata" poster="${v.thumb}" src="${v.src}"></video><h4>${v.t}</h4><p>${v.d}</p>${creditHTML(v.src)}`;
   box.querySelector("video").onerror = () => { box.innerHTML = `<h4>${v.t}</h4><p>Video not found. Check that ${v.src} is in your videos folder.</p>`; };
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }

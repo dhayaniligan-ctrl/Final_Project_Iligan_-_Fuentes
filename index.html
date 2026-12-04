@@ -7,6 +7,23 @@
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <title>Diafy – Create. Learn. Commission.</title>
+<meta name="description" content="Diafy is an art platform where you can create, learn and commission. Watch drawing and painting tutorials, hire artists and showcase your work.">
+<meta name="theme-color" content="#14122e">
+<meta name="author" content="Diafy">
+<!-- LINK PREVIEW: after deploying, replace YOUR-SITE.vercel.app below with your real Vercel domain (Facebook/Messenger need full links). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diafy">
+<meta property="og:title" content="Diafy – Create. Learn. Commission.">
+<meta property="og:description" content="Your complete hub for art services, learning, and creative collaboration.">
+<meta property="og:url" content="https://YOUR-SITE.vercel.app/">
+<meta property="og:image" content="https://YOUR-SITE.vercel.app/images/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Diafy – Create. Learn. Commission.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Diafy – Create. Learn. Commission.">
+<meta name="twitter:description" content="Your complete hub for art services, learning, and creative collaboration.">
+<meta name="twitter:image" content="https://YOUR-SITE.vercel.app/images/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600&family=Montserrat:wght@300;400;500;700&family=Playfair+Display:wght@500;600&family=Dosis:wght@600;700&family=Russo+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -140,7 +157,7 @@
   <div class="card"><h2>Learn. Create. Master Your Art.</h2><span class="mut">Explore tutorials, improve your skills, and grow as an artist.</span></div>
   <div class="split">
     <div><h2>Popular Tutorials</h2><div id="tuts"></div></div>
-    <div><div class="vid" id="player"><span class="mut">Select a tutorial to preview its video.</span></div></div>
+    <div><div class="vid" id="player"><span class="mut">Select a tutorial to preview its video.</span></div><div class="vinfo" id="playerInfo"></div></div>
   </div>
   <h2 style="margin-top:24px">Choose your style</h2>
   <div class="row" id="styles"></div>
@@ -214,7 +231,7 @@
   </div>
 </section>
 </main>
-<footer class="foot">&copy; 2026 Diafy | All Rights Reserved<div class="soc"><a class="sb" href="#" data-soon="Facebook"><img src="images/facebook.png" alt="Facebook"></a><a class="sb" href="#" data-soon="Instagram"><img src="images/instagram.png" alt="Instagram"></a><a class="sb" href="#" data-soon="YouTube"><img src="images/youtube.png" alt="YouTube"></a></div></footer>
+<footer class="foot">&copy; 2026 Diafy | All Rights Reserved<p class="foot-note">Demo project made for a class. Login, payments and messages are simulated, so please don’t enter real passwords, personal details or payment information.</p><p class="foot-note">Tutorial videos belong to their original creators and are shown for educational, non-commercial use. Artist names are sample listings.</p><div class="soc"><a class="sb" href="#" data-soon="Facebook"><img src="images/facebook.png" alt="Facebook"></a><a class="sb" href="#" data-soon="Instagram"><img src="images/instagram.png" alt="Instagram"></a><a class="sb" href="#" data-soon="YouTube"><img src="images/youtube.png" alt="YouTube"></a></div></footer>
 
 <div class="modal" id="mOk"><div class="box glass-box" style="text-align:center"><h2 id="okTitle">Login Successful!</h2><div class="ok">✓</div><button class="btn" id="okBtn">OK</button></div></div>
 
@@ -241,6 +258,10 @@
   <div class="chead"><span class="ntitle">Notifications</span><button id="notesClose" aria-label="Close">&times;</button></div>
   <div id="notesBody"></div>
 </div></div>
+
+<div class="modal" id="mForgot" role="dialog" aria-modal="true" aria-label="Reset password"><div class="box glass-box fp" id="fpBox"></div></div>
+
+<div class="modal" id="mArtist" role="dialog" aria-modal="true" aria-label="Artist details"><div class="box glass-box artist" id="artBox"></div></div>
 
 <div id="sideBg"></div>
 <aside id="side"><img class="side-logo" src="images/logo.png" alt="Diafy">

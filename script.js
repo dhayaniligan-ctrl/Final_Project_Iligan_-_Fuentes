@@ -65,7 +65,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeGate();
 
 /* ---------- auth ---------- */
 let mode = "login";
-const SOCIALS = `<div class="soc"><button class="sb" data-soon="Facebook">f</button><button class="sb" data-soon="Instagram">ig</button><button class="sb" data-soon="Google">G</button></div>`;
+const SOCIALS = `<div class="soc"><button class="sb" data-soon="Facebook" aria-label="Facebook"><img src="images/facebook.png" alt=""></button><button class="sb" data-soon="Instagram" aria-label="Instagram"><img src="images/instagram.png" alt=""></button><button class="sb" data-soon="Google" aria-label="Google">G</button></div>`;
 const FORMS = {
   login: `<h2>Login</h2>
     <input type="text" id="aUser" placeholder="Username" autocomplete="username">

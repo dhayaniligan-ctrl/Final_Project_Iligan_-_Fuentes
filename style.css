@@ -114,3 +114,11 @@ body.auth #back{display:inline}
 .gbtn.sg:hover{background:#dccf3c;border-color:#dccf3c;color:#2a2400;transform:translateY(-2px)}
 .gbtn.lg:hover{background:#15f015;border-color:#15f015;color:#06260a;transform:translateY(-2px)}
 @media(max-width:900px){.collage{zoom:.62;margin:0 auto}.auth-wrap,.auth-wrap.login{flex-direction:column;gap:20px}}
+
+.logo{display:flex;align-items:center;gap:8px;font-size:1.35rem;letter-spacing:.12em;text-transform:uppercase}
+.logo-img{height:34px;width:auto;display:block}
+.sb{text-decoration:none;font-size:.72rem;font-weight:600}
+.sb img{width:15px;height:15px;object-fit:contain;display:block;pointer-events:none}
+.sb:hover{background:rgba(255,255,255,.22);color:#fff;transform:translateY(-3px);border-color:#fff}
+.foot .sb{width:34px;height:34px}
+.foot .sb img{width:17px;height:17px}

@@ -22,10 +22,24 @@ const VIDEOS = {
 const TUTS = Object.keys(VIDEOS);
 const STYLES = [["Drawing","#f2d13b"],["Digital Art","#4ab3ff"],["Painting","#52c26a"],["Character Design","#ff8fb3"],["Animation","#ff4a4a"]];
 const PLANS = [
-  ["Basic", 0, ["Upload up to 5 artworks","Access basic tutorials","Apply for commissions"]],
-  ["Pro", 5, ["Upload up to 50 artworks","All tutorials & courses","Basic analytics"]],
-  ["Premium", 10, ["Unlimited uploads","Featured in search","Advanced analytics","Priority support"]],
-  ["Gold", 25, ["All Premium features","Top featured badge","Unlimited commission slots","Dedicated support"]]
+  { n: "Basic", m: 0, y: 0,
+    mf: ["Upload up to 5 artworks","Access basic tutorials","Apply for commissions","Limited profile customization"],
+    yf: ["Upload up to 5 artworks","Access basic tutorials","Apply for commissions","Limited profile customization","-No featured listings","-No analytics"] },
+  { n: "Pro", m: 5, y: 50,
+    mf: ["Upload up to 50 artworks","Access all tutorials & courses","Priority in commission listings","Basic analytics (views, likes)","Customize profile (banner, bio)"],
+    yf: ["Upload up to 50 artworks","Access all tutorials & courses 🎓","Priority in commission listings","Basic analytics (views, likes) 📊","Customize profile (banner, bio)"] },
+  { n: "Premium", m: 10, y: 100,
+    mf: ["Unlimited artwork uploads","Full access to all learning content","Featured in search results","Advanced analytics (earnings, traffic)","Commission priority boost","Faster support response"],
+    yf: ["Unlimited artwork uploads","Full access to all learning content","Featured in search results 🔥","Advanced analytics","Commission priority boost","Faster support"] },
+  { n: "Gold", m: 25, y: 250,
+    mf: ["All PREMIUM features","Top featured artist badge 🏆","Homepage spotlight placement","Unlimited commission slots","Personal portfolio website link","Early access to new features 🚀","Dedicated support / priority help"],
+    yf: ["Unlimited artwork uploads","Full access to all learning content","Featured in search results 🔥","Advanced analytics (earnings, traffic) 📈","Commission priority boost","Faster support"] }
+];
+const ART_STYLES = [
+  { n: "Sketch", price: "₱100 – ₱300", budget: "100", f: ["Black & white drawing","Basic details","Fast delivery"] },
+  { n: "Colored Artwork", price: "₱300 – ₱800", budget: "300", f: ["Full color","Clean shading","Medium detail"] },
+  { n: "Detailed Illustration", price: "₱800 – ₱2,000", budget: "800", f: ["High detail","Background included","Advanced shading & lighting"] },
+  { n: "Custom / Premium", price: "₱2,000+", budget: "2000", f: ["Fully customized artwork","Complex designs","Priority service"] }
 ];
 const QUOTES = ["Don’t be afraid to create something that doesn’t exist yet.","Every artist was first an amateur.","Practice a little every day."];
 const MSGS = ["Jennie Kim","Seakadoodoo","Charo Uyab","Pinkpantheress"];
@@ -50,10 +64,11 @@ function route() {
   }
   document.body.classList.toggle("auth", v === "auth");
   document.body.classList.toggle("in", !!state.user && v !== "auth");
-  closeSide(); closePop();
+  closeSide(); closePop(); closePlans();
   $$(".view").forEach(el => el.classList.toggle("on", el.id === "v-" + v));
   markNav();
-  if (v === "profile") renderProfile(state.tab || "Uploads");
+  if (v === "profile") { renderProfile(state.openTab || "Uploads"); state.openTab = null; }
+  if (v === "pricing") renderStyleCards();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -127,16 +142,20 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("#authCard")) submitAuth(); });
 
 /* ---------- top bar, burger menu, pop-ups ---------- */
-const ic = (n, cls) => `<img src="images/${n}.png" alt="">`;
+const ic = n => `<img src="images/${n}.png" alt="">`;
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const HEART_ICON = svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>');
+const BELL_ICON = svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>');
+const SEARCH_ICON = svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.8-4.8"/>');
 function renderAuth() {
   const u = state.user;
   $("#links").innerHTML = u ? "" : `<a href="#about">About</a>`;
   $("#authArea").innerHTML = `<a class="pill" href="#signup">Sign up</a><a class="pill" href="#login">Log in</a>`;
   $("#topbar").innerHTML = u ? `<label class="gs"><input id="gsearch" placeholder="Search artist, artwork..."></label>
     <button class="ib" data-go="analytics" title="Analytics">${ic("analytics")}</button>
-    <button class="ib" data-go="Favorited" title="Favorites">${ic("favorites")}</button>
-    <div class="tpill"><button class="ib" data-go="Requests" title="Cart / requests">${ic("cart")}</button>
-    <button class="ib" data-pop="bell" title="Notifications">${ic("notifications")}</button>
+    <button class="ib" data-go="Favorited" title="Favorites" aria-label="Favorites">${HEART_ICON}</button>
+    <div class="tpill"><button class="ib" data-plans title="Plans" aria-label="Plans">${ic("cart")}</button>
+    <button class="ib" data-pop="bell" title="Notifications" aria-label="Notifications">${BELL_ICON}</button>
     <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
     <button class="ib me" data-pop="me" title="Account">${ic("profile")}</button><span class="caret">&#9662;</span></div>` : "";
   $$(".uname").forEach(e => e.textContent = u || "Artist");
@@ -146,13 +165,13 @@ const side = () => $("#side"), sbg = () => $("#sideBg");
 function openSide() { side().classList.add("on"); sbg().classList.add("on"); }
 function closeSide() { side().classList.remove("on"); sbg().classList.remove("on"); }
 function closePop() { $("#pop").classList.remove("on"); $("#pop").dataset.k = ""; }
-function goTab(t) { state.tab = t; if (location.hash === "#profile") renderProfile(t); else location.hash = "profile"; }
+function goTab(t) { if (location.hash === "#profile") renderProfile(t); else { state.openTab = t; location.hash = "profile"; } }
 function togglePop(k, btn) {
   const p = $("#pop");
   if (p.dataset.k === k && p.classList.contains("on")) return closePop();
   const html = {
     bell: `<h4>Notifications</h4><p>Jennie Kim sent you a message</p><p>Request #001 is pending</p><p>New tutorial: Color Theory Basics</p>`,
-    gear: `<h4>Settings</h4><p>Signed in as @${state.user}</p><a href="#pricing">Pricing plans</a><a href="#about">About Diafy</a><button data-act="logout">Log out</button>`,
+    gear: `<h4>Settings</h4><p>Signed in as @${state.user}</p><a href="#pricing">Pricing</a><a href="#about">About Diafy</a><button data-act="logout">Log out</button>`,
     me: `<h4>@${state.user}</h4><a href="#profile">My profile</a><button data-go="Transactions">Transactions</button><button data-act="logout">Log out</button>`
   }[k];
   p.innerHTML = html; p.dataset.k = k;
@@ -161,11 +180,12 @@ function togglePop(k, btn) {
   p.classList.add("on");
 }
 document.addEventListener("click", e => {
-  const el = e.target.closest("[data-go],[data-pop],[data-act],#burger,#sideBg");
+  const el = e.target.closest("[data-go],[data-pop],[data-act],[data-plans],#burger,#sideBg");
   if (!el) { if (!e.target.closest("#pop")) closePop(); return; }
   if (el.id === "burger") openSide();
   else if (el.id === "sideBg") closeSide();
   else if (el.dataset.act === "logout") doLogout();
+  else if (el.dataset.plans !== undefined) { closePop(); openPlans(); }
   else if (el.dataset.pop) togglePop(el.dataset.pop, el);
   else if (el.dataset.go) { closePop(); el.dataset.go === "analytics" ? (location.hash = "analytics") : goTab(el.dataset.go); }
 });
@@ -247,7 +267,7 @@ $("#payBtn").onclick = () => {
   $("#rcM").textContent = state.method; $("#rcT").textContent = peso(p.amount);
   close("#mPay"); open("#mRcpt");
 };
-$("#rcBtn").onclick = () => { close("#mRcpt"); location.hash = "profile"; };
+$("#rcBtn").onclick = () => { close("#mRcpt"); goTab("Requests"); };
 
 /* ---------- learn ---------- */
 function renderLearn() {
@@ -265,18 +285,40 @@ document.addEventListener("click", e => {
   if (e.target.dataset.s) toast(e.target.dataset.s + " courses coming soon");
 });
 
-/* ---------- pricing ---------- */
-function renderPlans() {
-  $("#plans").innerHTML = PLANS.map(p => {
-    const price = p[1] === 0 ? "Free" : "$" + (state.yearly ? Math.round(p[1] * 10) : p[1]);
-    return `<div class="card plan" style="${p[0] === "Gold" ? "border-color:var(--yel)" : ""}"><b>${p[0]}${p[0] === "Gold" ? " 👑" : ""}</b>
-      <div class="price">${price}<small class="mut" style="font-size:.9rem">${p[1] ? (state.yearly ? " /yr" : " /mo") : ""}</small></div>
-      <ul>${p[2].map(f => `<li>${f}</li>`).join("")}</ul><button class="btn" data-plan="${p[0]}" style="width:100%">Get started</button></div>`;
-  }).join("");
-  $("#billBtn").textContent = state.yearly ? "Switch to Monthly" : "Switch to Yearly";
+/* ---------- pricing page (Pricing Avenue) ---------- */
+function renderStyleCards() {
+  $("#styleCards").innerHTML = ART_STYLES.map((a, i) => `<div class="pcol"><div class="pcard">
+      <button class="heart ${state.favs.has(a.n) ? "on" : ""}" data-f="${a.n}" aria-label="Favorite ${a.n}">♥</button>
+      <h4>${a.n}</h4><span class="range">${a.price}</span>${a.f.map(f => `<p>${f}</p>`).join("")}</div>
+      <button class="now" data-style="${i}">Request now!</button></div>`).join("")
+    + `<div class="pcol"><button class="pcard find" id="findArt" aria-label="Search artists">${SEARCH_ICON}</button></div>`;
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-style]");
+  if (b) { const a = ART_STYLES[b.dataset.style]; $("#rType").value = a.n; $("#rBudget").value = a.budget; location.hash = "request"; }
+  if (e.target.closest("#findArt")) { location.hash = "market"; setTimeout(() => $("#q").focus(), 50); }
+});
+
+/* ---------- monthly / yearly plans (opened by the cart icon) ---------- */
+function renderPlans() {
+  const y = state.yearly;
+  $("#billLabel").textContent = y ? "Yearly Plans" : "Monthly Plans";
+  $("#billBtn").textContent = y ? "Monthly Plan" : "Yearly Plan";
+  $("#plans").innerHTML = PLANS.map(p => {
+    const v = y ? p.y : p.m;
+    return `<div class="plan ${p.n.toLowerCase()}"><div class="pname">${p.n}.${p.n === "Gold" ? '<span class="crown">👑</span>' : ""}</div>
+      <div class="price"><small>$</small>${v || "Free"}${v ? `<em>/ ${y ? "year" : "month"}</em>` : ""}</div>
+      <ul>${(y ? p.yf : p.mf).map(f => f[0] === "-" ? `<li class="no">${f.slice(1)}</li>` : `<li>${f}</li>`).join("")}</ul>
+      <button class="start" data-plan="${p.n}">Get started</button></div>`;
+  }).join("");
+}
+function openPlans() { state.yearly = false; renderPlans(); $("#plansPop").classList.add("on"); $("#plansPop").scrollTop = 0; document.body.style.overflow = "hidden"; }
+function closePlans() { $("#plansPop").classList.remove("on"); document.body.style.overflow = ""; }
 $("#billBtn").onclick = () => { state.yearly = !state.yearly; renderPlans(); };
-document.addEventListener("click", e => { if (e.target.dataset.plan) { state.user ? toast(e.target.dataset.plan + " plan selected") : (location.hash = "login"); } });
+$("#plansClose").onclick = closePlans;
+$("#plansPop").onclick = e => { if (e.target.id === "plansPop") closePlans(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePlans(); });
+document.addEventListener("click", e => { if (e.target.dataset.plan) toast(e.target.dataset.plan + (state.yearly ? " yearly" : " monthly") + " plan selected"); });
 
 /* ---------- profile ---------- */
 const TABS = ["Uploads", "Requests", "Learnt", "Favorited", "Transactions"];
@@ -292,4 +334,4 @@ function renderProfile(tab) {
 document.addEventListener("click", e => { if (e.target.dataset.tab) renderProfile(e.target.dataset.tab); });
 
 /* ---------- init ---------- */
-renderAuth(); renderDashboard(); renderArtists(); renderLearn(); renderPlans(); route();
+renderAuth(); renderDashboard(); renderArtists(); renderLearn(); route();

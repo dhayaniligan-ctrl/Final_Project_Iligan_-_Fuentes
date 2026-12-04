@@ -30,9 +30,6 @@ input,select,textarea{width:100%;padding:10px 14px;border-radius:12px;border:1px
 label{font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
 .heart{cursor:pointer;background:none;border:0;color:#fff;font-size:1.2rem;float:right}
 .heart.on{color:var(--pink)}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:20px}
-.plan ul{padding-left:18px;color:var(--mut);font-size:.9rem;min-height:130px}
-.price{font-size:2.4rem}
 .tabs{display:flex;flex-wrap:wrap;margin:18px 0}
 .tabs button{flex:1;padding:12px;background:transparent;color:#fff;border:1px solid var(--line);cursor:pointer;letter-spacing:.1em}
 .tabs button.on{background:#6a2ad9}
@@ -204,3 +201,58 @@ body.in #topbar{display:flex;flex:1;align-items:center;gap:16px}
 @media(max-width:900px){.dash,.mk{grid-template-columns:1fr}.fa{grid-template-columns:1fr}.gs input{width:120px}.tpill{gap:12px;padding:6px 14px}.mbanner img{display:none}}
 
 .uname{text-transform:capitalize}
+
+.ib{color:#fff}
+.ib svg{width:22px;height:22px;display:block;pointer-events:none}
+
+/* ===== pricing page ===== */
+.pbanner{display:flex;justify-content:space-between;align-items:center;min-height:190px;margin-top:30px;padding:24px 40px;position:relative}
+.pbanner h2{font-size:2.6rem}
+.pbanner .sub2{font-size:1rem;margin-bottom:22px}
+.pbanner .plus{width:36px;height:36px}
+.pbanner img{position:absolute;right:60px;bottom:0;height:240px;max-width:40%;object-fit:contain;object-position:bottom}
+.strip{height:40px;border-radius:20px;overflow:hidden}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.pnote{font-size:1.2rem;margin:34px 0 22px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.pcol{display:flex;flex-direction:column;align-items:center;gap:16px}
+.pcard{position:relative;flex:1;width:100%;min-height:180px;padding:18px 20px;border-radius:16px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.07);box-shadow:0 8px 18px #0004;font-family:"Josefin Sans",sans-serif;transition:transform .3s}
+.pcard:hover{transform:translateY(-6px)}
+.pcard .heart{position:absolute;top:10px;right:10px}
+.pcard h4{margin:0 22px 4px 0;text-transform:uppercase;letter-spacing:.04em;font-size:.95rem}
+.pcard .range{display:block;color:#4be04b;font-size:.85rem;margin-bottom:14px}
+.pcard p{margin:8px 0;font-size:.82rem}
+.pcard.find{display:grid;place-items:center;color:#fff;cursor:pointer}
+.pcard.find svg{width:62px;height:62px}
+.pgrid .pcol:last-child{padding-bottom:50px}
+.now{border:0;border-radius:999px;padding:10px 28px;background:#8a8236;color:#fff;font-family:"Josefin Sans",sans-serif;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:.25s}
+.now:hover{background:#b0a63f;transform:translateY(-2px)}
+
+/* ===== plans pop-up (cart icon) ===== */
+#plansPop{position:fixed;inset:0;z-index:25;overflow-y:auto;display:flex;padding:24px 16px;background:rgba(12,8,32,.84);backdrop-filter:blur(7px);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+#plansPop.on{opacity:1;visibility:visible}
+.pwrap{width:min(1300px,100%);margin:auto;position:relative}
+.px{position:absolute;right:0;top:0;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+#plansTitle{text-align:center;text-transform:uppercase;letter-spacing:.04em;font-size:1.9rem;padding:0 44px}
+.plead{text-align:center;margin:0 0 18px}
+#billLabel{font-family:"Josefin Sans",sans-serif;text-transform:uppercase;font-size:1rem;margin:0 0 12px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.plan{display:flex;flex-direction:column;min-height:470px;padding:30px 28px;border-radius:18px;border:1px solid rgba(255,255,255,.4);background:radial-gradient(circle at 40% 90%,var(--tint),transparent 60%),rgba(30,24,50,.75);--tint:rgba(150,80,50,.35)}
+.plan.pro{--tint:rgba(70,70,130,.3)}
+.plan.premium{--tint:rgba(150,130,60,.45)}
+.plan.gold{--tint:rgba(110,110,40,.4)}
+.pname{display:flex;justify-content:space-between;align-items:center;height:44px;border-bottom:1px solid rgba(255,255,255,.45);font-size:.85rem;letter-spacing:.06em}
+.crown{font-size:1.3rem}
+.price{font-family:"Dosis",sans-serif;font-weight:700;font-size:2.8rem;margin:30px 0 20px}
+.price small{font-size:1rem;margin-right:6px}
+.price em{font-style:normal;font-weight:600;font-size:.7rem;text-transform:uppercase;margin-left:10px}
+.plan ul{list-style:none;margin:0 0 24px;padding:0;font-size:.75rem;line-height:1.5;letter-spacing:.03em}
+.plan li{position:relative;padding-left:22px;margin:3px 0}
+.plan li::before{content:"✓";position:absolute;left:0;top:2px;width:13px;height:13px;border-radius:50%;background:#4be02c;color:#10230f;font-size:.6rem;font-weight:900;display:grid;place-items:center}
+.plan li.no::before{display:none}
+.start{align-self:center;margin-top:auto;padding:14px 34px;border-radius:18px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:.25s}
+.start:hover{background:#4a4575}
+.billrow{display:flex;justify-content:flex-end;margin-top:22px}
+#billBtn{border:0;border-radius:999px;padding:13px 62px;background:#ddd;color:#111;font-family:"Josefin Sans",sans-serif;font-weight:600;text-transform:uppercase;cursor:pointer;transition:.25s}
+#billBtn:hover{background:#fff;transform:translateY(-2px)}
+@media(max-width:760px){.pbanner{padding:20px}.pbanner img{display:none}.plan{min-height:0}.pgrid .pcol:last-child{padding-bottom:0}}

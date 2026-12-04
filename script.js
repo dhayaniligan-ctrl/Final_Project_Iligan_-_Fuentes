@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], info: {}, works: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false };
+const state = { user: null, favs: new Set(), tx: [], info: {}, works: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, blank: false, newUser: false, fresh: false };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -173,12 +173,12 @@ function submitAuth() {
   if (mode === "login") {
     if (val("aUser").length < 3) return toast("Enter your username (at least 3 characters)");
     if (pw.length < 4) return toast("Password must be at least 4 characters");
-    state.user = cleanName(val("aUser"));
+    state.user = cleanName(val("aUser")); state.newUser = false;
   } else {
     if (!/^\S+@\S+\.\S+$/.test(val("aEmail"))) return toast("Enter a valid email");
     if (pw.length < 6) return toast("Password must be at least 6 characters");
     if (pw !== val("aPass2")) return toast("Passwords do not match");
-    state.user = cleanName(val("aEmail"));
+    state.user = cleanName(val("aEmail")); state.newUser = true; state.fresh = true;
   }
   loadData(); renderAuth();
   $("#okTitle").textContent = mode === "signup" ? "Sign Up Successful!" : "Login Successful!";
@@ -187,7 +187,7 @@ function submitAuth() {
 function enterApp() { const n = state.next || "dashboard"; state.next = null; location.hash = n; route(); }
 $("#okBtn").onclick = () => { close("#mOk"); if (mode === "signup") open("#mTerms"); else enterApp(); };
 $("#agreeBtn").onclick = () => { close("#mTerms"); enterApp(); };
-function doLogout() { state.user = null; loadData(); closeSide(); closePop(); closeChat(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
+function doLogout() { state.user = null; state.newUser = false; loadData(); closeSide(); closePop(); closeChat(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.switch) { e.preventDefault(); history.replaceState(null, "", "#" + t.dataset.switch); setAuth(t.dataset.switch, true); }
@@ -276,6 +276,7 @@ function renderAuth() {
     <button class="ib" data-notes title="Notifications" aria-label="Notifications">${BELL_ICON}<i class="count r" data-badge="notes"></i></button>
     <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
     <button class="ib me" data-pop="me" title="Account" aria-label="Account">${ic("profile")}</button></div>` : "";
+  const wh = $("#welcomeH"); if (wh) wh.innerHTML = state.newUser ? "Welcome to DIAFY!" : `Welcome Back <span class="uname">Artist</span>!`;
   $$(".uname").forEach(e => e.textContent = u || "Artist");
   paintAvatars(); updateBadges();
   markNav();
@@ -914,7 +915,7 @@ $("#csvBtn").onclick = () => {
 };
 
 /* ---------- notifications and badges ---------- */
-const BASE_REQUESTS = INCOMING.length;
+const BASE_REQUESTS = INCOMING.length, BASE_INCOMING = INCOMING.slice();
 let freshNotes = new Set();
 function badge(name, n) { $$(`[data-badge="${name}"]`).forEach(e => { e.textContent = n > 9 ? "9+" : n; e.style.display = n ? "grid" : "none"; }); }
 function updateBadges() {
@@ -1060,27 +1061,29 @@ const lastTime = c => c.m.length ? new Date(c.m[c.m.length - 1].at).getTime() : 
 function sortChats() { state.chats.sort((a, b) => lastTime(b) - lastTime(a)); }
 function loadData() {
   let d = {};
-  try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
-  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.sampleStart = d.sampleStart || new Date().toISOString(); state.goal = d.goal ?? 1000; state.showSample = d.showSample ?? true; picked = null; range = 7;
+  const fresh = state.fresh; state.fresh = false; state.blank = fresh;
+  try { if (state.user && !fresh) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
+  state.blank = fresh || !!d.blank;
+  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.sampleStart = d.sampleStart || new Date().toISOString(); state.goal = d.goal ?? 1000; state.showSample = d.showSample ?? !state.blank; picked = null; range = 7;
   state.answers = d.answers || {}; state.delivered = d.delivered || {};
   Object.keys(drafts).forEach(k => delete drafts[k]);
-  state.posts = d.posts || []; state.chats = d.chats || seedChats(); state.avatar = d.avatar || "";
-  if (!d.seeded) {
+  state.posts = d.posts || []; state.chats = d.chats || (state.blank ? [] : seedChats()); state.avatar = d.avatar || "";
+  if (!d.seeded && !state.blank) {
     state.posts.push(...SAMPLE_POSTS.map(p => ({ ...p })));
     state.favs = new Set([...state.favs, ...SAMPLE_FAVS]);
     state.tx.push(...SAMPLE_TX);
     state.chats.push(...seedChats().filter(s => !state.chats.some(c => c.n === s.n)));
   }
-  if (!d.seededPending) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
+  if (!d.seededPending && !state.blank) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
   const seeds = seedChats();
   state.chats.forEach(c => c.m.forEach(m => { if (!m.at) { const s = seeds.find(x => x.n === c.n); m.at = s ? s.m[0].at : seedTime(9); } }));
-  state.info = d.info || {}; state.works = d.works || SAMPLE_WORKS.map(w => ({ ...w })); meFilter = "All";
+  state.info = d.info || {}; state.works = d.works || (state.blank ? [] : SAMPLE_WORKS.map(w => ({ ...w }))); meFilter = "All";
   $("#meForm").reset(); $("#workForm").reset();
   stopLive();
   state.extra = d.extra || [];
-  INCOMING.length = BASE_REQUESTS; INCOMING.unshift(...state.extra);
+  INCOMING.length = 0; if (!state.blank) INCOMING.push(...BASE_INCOMING); INCOMING.unshift(...state.extra);
   state.extra.forEach(r => REQ_TYPE[r.id] = r.type);
-  state.notes = d.notes || INCOMING.slice(0, 3).map(r => ({ id: r.id, icon: "📩", text: `${r.n} sent you a request: "${r.title}"`, at: r.at, go: "Requests", read: false }));
+  state.notes = d.notes || (state.blank ? [] : INCOMING.slice(0, 3).map(r => ({ id: r.id, icon: "📩", text: `${r.n} sent you a request: "${r.title}"`, at: r.at, go: "Requests", read: false })));
   if (!d.notes) [...state.chats].sort((a, b) => lastTime(b) - lastTime(a)).filter(c => c.m.length && !c.m[c.m.length - 1].me).slice(0, 2).forEach(c => c.unread = 1);
   state.editing = null; state.tab = null;
   $$(".postIn").forEach(i => i.value = "");
@@ -1090,7 +1093,7 @@ function loadData() {
 function saveData() {
   if (!state.user) return;
   const { tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true, blank: state.blank }));     return true;
   } catch (e) { return false; }
 }
 

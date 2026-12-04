@@ -323,3 +323,6 @@ button.va:hover{text-decoration:underline}
 .icover.art-up img{object-fit:contain}
 .icover.art-up b{position:absolute;left:8px;bottom:8px;background:#14122e;border-radius:999px;padding:4px 10px;font-size:.65rem}
 .cgrid>p{grid-column:1/-1;margin:0}
+
+.msg time{align-self:flex-start;white-space:nowrap;font-size:.56rem;color:#cfc7e3}
+@media(max-width:600px){body.in #topbar{flex-wrap:wrap;justify-content:flex-end}.gs{flex-basis:100%}.gs input{width:100%}}

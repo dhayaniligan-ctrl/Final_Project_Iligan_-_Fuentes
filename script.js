@@ -163,6 +163,7 @@ const ic = n => `<img src="images/${n}.png" alt="">`;
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const HEART_ICON = svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>');
 const BELL_ICON = svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>');
+const CHAT_ICON = svg('<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 1 1 21 11.5z"/>');
 const SEARCH_ICON = svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.8-4.8"/>');
 function renderAuth() {
   const u = state.user;
@@ -170,6 +171,7 @@ function renderAuth() {
   $("#authArea").innerHTML = `<a class="pill" href="#signup">Sign up</a><a class="pill" href="#login">Log in</a>`;
   $("#topbar").innerHTML = u ? `<label class="gs"><input id="gsearch" placeholder="Search artist, artwork..."></label>
     <button class="ib" data-go="analytics" title="Analytics">${ic("analytics")}</button>
+    <button class="ib" data-inbox title="Messages" aria-label="Messages">${CHAT_ICON}</button>
     <button class="ib" data-go="Favorited" title="Favorites" aria-label="Favorites">${HEART_ICON}</button>
     <div class="tpill"><button class="ib" data-plans title="Plans" aria-label="Plans">${ic("cart")}</button>
     <button class="ib" data-pop="bell" title="Notifications" aria-label="Notifications">${BELL_ICON}</button>
@@ -491,7 +493,10 @@ document.addEventListener("click", e => {
 
 /* ---------- saved data (kept in this browser, per username) ---------- */
 const MORE_CHATS = [["Mika Santos","Hi! Did you see my portrait request?"],["Jared Cruz","Can you send a sample logo?"],["Alyssa Reyes","How long will a sketch take?"],["Bea Navarro","I can send our photo tonight."],["Kevin Tan","Do you draw anime avatars?"],["Nicole Ramos","Here is my dog’s name: Mochi."]];
-const seedChats = () => [...MSGS.map((n, i) => [n, MSGSUB[i]]), ...MORE_CHATS].map(([n, t]) => ({ n, m: [{ me: false, t, at: null }] }));
+const seedTime = i => `2026-12-0${i < 5 ? 3 : 2}T${20 - (i % 5) * 2}:00`;
+const seedChats = () => [...MSGS.map((n, i) => [n, MSGSUB[i]]), ...MORE_CHATS].map(([n, t], i) => ({ n, m: [{ me: false, t, at: seedTime(i) }] }));
+const lastTime = c => c.m.length ? new Date(c.m[c.m.length - 1].at).getTime() : Infinity;
+function sortChats() { state.chats.sort((a, b) => lastTime(b) - lastTime(a)); }
 function loadData() {
   let d = {};
   try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
@@ -505,6 +510,8 @@ function loadData() {
     state.chats.push(...seedChats().filter(s => !state.chats.some(c => c.n === s.n)));
   }
   if (!d.seededPending) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
+  const seeds = seedChats();
+  state.chats.forEach(c => c.m.forEach(m => { if (!m.at) { const s = seeds.find(x => x.n === c.n); m.at = s ? s.m[0].at : seedTime(9); } }));
   state.editing = null; state.tab = null;
   $$(".postIn").forEach(i => i.value = "");
   renderDashboard(); renderArtists(); renderFeed(); renderMsgs(); saveData();
@@ -577,9 +584,11 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.cl
 
 /* ---------- messages ---------- */
 const lastText = c => { const m = c.m[c.m.length - 1]; return m ? (m.me ? "You: " : "") + m.t : "No messages yet"; };
-const chatRow = c => `<button class="msg" data-chat="${esc(c.n)}">${avatar(c.n)}<div><b>${esc(c.n)}</b><small>${esc(lastText(c))}</small></div><span>&#8250;</span></button>`;
-function renderMsgs() { $("#msgs").innerHTML = state.chats.slice(0, 4).map(chatRow).join(""); }
+const shortTime = at => { const d = new Date(at); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+const chatRow = c => `<button class="msg" data-chat="${esc(c.n)}">${avatar(c.n)}<div><b>${esc(c.n)}</b><small>${esc(lastText(c))}</small></div><time>${c.m.length ? shortTime(c.m[c.m.length - 1].at) : ""}</time></button>`;
+function renderMsgs() { sortChats(); $("#msgs").innerHTML = state.chats.slice(0, 4).map(chatRow).join(""); }
 function renderChat() {
+  sortChats();
   const c = state.chats.find(x => x.n === state.chat);
   $("#chatBack").style.visibility = c ? "visible" : "hidden";
   $("#chatForm").style.display = c ? "flex" : "none";

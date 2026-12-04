@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
+const state = { user: null, favs: new Set(), tx: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, method: "Card", pending: null };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -172,14 +172,14 @@ function renderAuth() {
   $("#authArea").innerHTML = `<a class="pill" href="#signup">Sign up</a><a class="pill" href="#login">Log in</a>`;
   $("#topbar").innerHTML = u ? `<label class="gs"><input id="gsearch" placeholder="Search artist, artwork..."></label>
     <button class="ib" data-go="analytics" title="Analytics">${ic("analytics")}</button>
-    <button class="ib" data-inbox title="Messages" aria-label="Messages">${CHAT_ICON}</button>
+    <button class="ib" data-inbox title="Messages" aria-label="Messages">${CHAT_ICON}<i class="count y" data-badge="chat"></i></button>
     <button class="ib" data-go="Favorited" title="Favorites" aria-label="Favorites">${HEART_ICON}</button>
     <div class="tpill"><button class="ib" data-plans title="Plans" aria-label="Plans">${ic("cart")}</button>
-    <button class="ib" data-pop="bell" title="Notifications" aria-label="Notifications">${BELL_ICON}</button>
+    <button class="ib" data-notes title="Notifications" aria-label="Notifications">${BELL_ICON}<i class="count r" data-badge="notes"></i></button>
     <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
     <button class="ib me" data-pop="me" title="Account">${ic("profile")}</button><span class="caret">&#9662;</span></div>` : "";
   $$(".uname").forEach(e => e.textContent = u || "Artist");
-  paintAvatars();
+  paintAvatars(); updateBadges();
   markNav();
 }
 const side = () => $("#side"), sbg = () => $("#sideBg");
@@ -191,7 +191,6 @@ function togglePop(k, btn) {
   const p = $("#pop");
   if (p.dataset.k === k && p.classList.contains("on")) return closePop();
   const html = {
-    bell: `<h4>Notifications</h4><p>Jennie Kim sent you a message</p><p>Request #001 is pending</p><p>New tutorial: Color Theory Basics</p>`,
     gear: `<h4>Settings</h4><p>Signed in as @${state.user}</p><a href="#pricing">Pricing</a><a href="#about">About Diafy</a><button data-act="logout">Log out</button>`,
     me: `<h4>@${state.user}</h4><a href="#profile">My profile</a><button data-go="Transactions">Transactions</button><button data-act="logout">Log out</button>`
   }[k];
@@ -278,6 +277,7 @@ $("#payBtn").onclick = () => {
   }
   const p = state.pending;
   state.tx.unshift({ title: p.title, artist: p.artist, amount: p.amount, desc: p.desc, method: state.method, at: new Date().toISOString() });
+  notify("💳", `Payment of ${peso(p.amount)} for "${p.title}" is pending`, "Transactions");
   $("#rcM").textContent = state.method; $("#rcT").textContent = peso(p.amount);
   close("#mPay"); open("#mRcpt");
 };
@@ -332,6 +332,7 @@ $("#billBtn").onclick = () => { state.yearly = !state.yearly; renderPlans(); };
 $("#plansClose").onclick = closePlans;
 $("#plansPop").onclick = e => { if (e.target.id === "plansPop") closePlans(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePlans(); });
+document.addEventListener("click", e => { if (e.target.dataset.plan) notify("⭐", `You selected the ${e.target.dataset.plan} ${state.yearly ? "yearly" : "monthly"} plan`, ""); });
 document.addEventListener("click", e => { if (e.target.dataset.plan) toast(e.target.dataset.plan + (state.yearly ? " yearly" : " monthly") + " plan selected"); });
 
 /* ---------- sample data ---------- */
@@ -443,7 +444,10 @@ function handleRequest(act, id) {
     c.m.push({ me: true, t: `Your commission "${r.title}" is ready. I have uploaded the artwork.`, at: new Date().toISOString() });
     renderMsgs(); msg = "Artwork sent to " + r.n;
   }
+  const notes = { accept: ["✅", `You accepted "${r.title}" from ${r.n}`], decline: ["✖️", `You declined "${r.title}" from ${r.n}`], send: ["🎨", `Artwork for "${r.title}" was sent to ${r.n}`], reset: ["↩️", `"${r.title}" was moved back to New`] };
+  if (notes[act]) notify(...notes[act], "Requests");
   saveData(); renderProfile("Requests"); toast(msg);
+  if (act === "send") replyLater(r.n, "Thank you! I received the artwork.");
 }
 
 /* ---------- transactions: Pending and Completed ---------- */
@@ -488,7 +492,7 @@ document.addEventListener("click", e => {
   if (d.tab) renderProfile(d.tab);
   if (d.unfav) { state.favs.delete(d.unfav); saveData(); renderDashboard(); renderArtists(); renderProfile("Favorited"); }
   if (d.req) handleRequest(d.req, d.id);
-  if (d.received) { const x = state.tx[+d.received]; if (typeof x === "object") { x.status = "Completed"; saveData(); renderProfile("Transactions"); toast("Marked as received"); } }
+  if (d.received) { const x = state.tx[+d.received]; if (typeof x === "object") { x.status = "Completed"; notify("📦", `You marked "${x.title}" as received`, "Transactions"); saveData(); renderProfile("Transactions"); toast("Marked as received"); } }
 });
 
 /* ---------- analytics ---------- */
@@ -601,6 +605,82 @@ $("#csvBtn").onclick = () => {
   a.download = `diafy-earnings-${range}-days.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
+/* ---------- notifications and badges ---------- */
+const BASE_REQUESTS = INCOMING.length;
+let freshNotes = new Set();
+function badge(name, n) { $$(`[data-badge="${name}"]`).forEach(e => { e.textContent = n > 9 ? "9+" : n; e.style.display = n ? "grid" : "none"; }); }
+function updateBadges() {
+  badge("notes", state.notes.filter(n => !n.read).length);
+  badge("chat", state.chats.reduce((s, c) => s + (c.unread || 0), 0));
+}
+const noteRow = n => `<button class="msg note ${!n.read || freshNotes.has(n.id) ? "new" : ""}" data-note="${n.id}"><span class="nicon">${n.icon}</span><div><b>${esc(n.text)}</b><small>${when(n.at)}</small></div></button>`;
+function renderNotes() {
+  const empty = `<p class="mut">No notifications yet.</p>`;
+  $("#notes").innerHTML = state.notes.slice(0, 4).map(noteRow).join("") || empty;
+  $("#notesBody").innerHTML = state.notes.map(noteRow).join("") || empty;
+  updateBadges();
+}
+function notify(icon, text, go) {
+  if (!state.user) return;
+  state.notes.unshift({ id: "n" + Date.now() + Math.random().toString(36).slice(2, 6), icon, text, at: new Date().toISOString(), go, read: false });
+  state.notes.length = Math.min(state.notes.length, 50);
+  saveData(); renderNotes();
+}
+function openNotes() {
+  closePop(); freshNotes = new Set(state.notes.filter(n => !n.read).map(n => n.id));
+  state.notes.forEach(n => n.read = true); saveData(); renderNotes(); open("#mNotes");
+}
+function closeNotes() { close("#mNotes"); freshNotes.clear(); renderNotes(); }
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-notes]")) return openNotes();
+  const row = e.target.closest("[data-note]"); if (!row) return;
+  const n = state.notes.find(x => x.id === row.dataset.note); if (!n) return;
+  n.read = true; saveData(); closeNotes(); if (n.go) goTab(n.go);
+});
+$("#notesClose").onclick = closeNotes;
+$("#mNotes").onclick = e => { if (e.target.id === "mNotes") closeNotes(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#mNotes").classList.contains("on")) closeNotes(); });
+window.addEventListener("hashchange", () => { if ($("#mNotes").classList.contains("on")) closeNotes(); });
+
+/* ---------- simulated activity (demo only, there is no server) ---------- */
+const NEW_REQUESTS = [
+  { id: "r11", n: "Angela Chua", title: "Wedding illustration", t: "Can you illustrate our wedding photo?", b: "₱800 – ₱2,000", type: "Portrait" },
+  { id: "r12", n: "Vince Ong", title: "Team mascot", t: "We need a mascot for our esports team.", b: "₱800 – ₱2,000", type: "Design" },
+  { id: "r13", n: "Kyla Perez", title: "Plant sketch", t: "A simple sketch of my favorite plant.", b: "₱100 – ₱300", type: "Sketch" },
+  { id: "r14", n: "Miguel Tan", title: "Profile avatar", t: "A cartoon avatar for my profile, please.", b: "₱300 – ₱800", type: "Avatar" },
+  { id: "r15", n: "Ella Gomez", title: "City painting", t: "A painting of the city skyline at night.", b: "₱2,000+", type: "Painting" }
+];
+const REPLIES = ["Hi! Thanks for your message.", "That sounds good to me.", "Can you send me a sample first?", "Great, let us talk about the details."];
+/* only the made-up demo users reply */
+const canReply = n => [...PEOPLE_POSTS, ...INCOMING].some(p => p.n === n);
+let timers = [];
+function stopLive() { timers.forEach(clearTimeout); timers = []; }
+function receive(name, text) {
+  let c = state.chats.find(x => x.n === name);
+  if (!c) state.chats.unshift(c = { n: name, m: [] });
+  c.m.push({ me: false, t: text, at: new Date().toISOString() });
+  const viewing = $("#mChat").classList.contains("on");
+  if (!(viewing && state.chat === name)) { c.unread = (c.unread || 0) + 1; toast("New message from " + name); }
+  renderMsgs(); if (viewing) renderChat(); saveData();
+}
+function replyLater(name, text) {
+  if (!canReply(name)) return;
+  timers.push(setTimeout(() => receive(name, text || REPLIES[Math.floor(Math.random() * REPLIES.length)]), 4000));
+}
+function newRequest() {
+  const next = NEW_REQUESTS.find(r => !state.extra.some(x => x.id === r.id)); if (!next) return;
+  const due = new Date(Date.now() + 14 * 86400000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const r = { ...next, at: new Date().toISOString(), due };
+  state.extra.unshift(r); INCOMING.unshift(r); REQ_TYPE[r.id] = r.type;
+  notify("📩", `${r.n} sent you a request: "${r.title}"`, "Requests"); toast("New request from " + r.n);
+  if ($("#v-profile").classList.contains("on") && state.tab === "Requests") renderProfile("Requests");
+  if ($("#v-analytics").classList.contains("on") && document.activeElement.id !== "aGoal") renderAnalytics();
+}
+function startLive() {
+  timers.push(setTimeout(function tick() { newRequest(); timers.push(setTimeout(tick, 90000)); }, 15000));
+  timers.push(setTimeout(() => receive("Mika Santos", "Hello! Are you free to take my commission?"), 30000));
+}
+
 /* ---------- saved data (kept in this browser, per username) ---------- */
 const MORE_CHATS = [["Mika Santos","Hi! Did you see my portrait request?"],["Jared Cruz","Can you send a sample logo?"],["Alyssa Reyes","How long will a sketch take?"],["Bea Navarro","I can send our photo tonight."],["Kevin Tan","Do you draw anime avatars?"],["Nicole Ramos","Here is my dog’s name: Mochi."]];
 const seedTime = i => `2026-12-0${i < 5 ? 3 : 2}T${20 - (i % 5) * 2}:00`;
@@ -623,14 +703,21 @@ function loadData() {
   if (!d.seededPending) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
   const seeds = seedChats();
   state.chats.forEach(c => c.m.forEach(m => { if (!m.at) { const s = seeds.find(x => x.n === c.n); m.at = s ? s.m[0].at : seedTime(9); } }));
+  stopLive();
+  state.extra = d.extra || [];
+  INCOMING.length = BASE_REQUESTS; INCOMING.unshift(...state.extra);
+  state.extra.forEach(r => REQ_TYPE[r.id] = r.type);
+  state.notes = d.notes || INCOMING.slice(0, 3).map(r => ({ id: r.id, icon: "📩", text: `${r.n} sent you a request: "${r.title}"`, at: r.at, go: "Requests", read: false }));
+  if (!d.notes) [...state.chats].sort((a, b) => lastTime(b) - lastTime(a)).filter(c => c.m.length && !c.m[c.m.length - 1].me).slice(0, 2).forEach(c => c.unread = 1);
   state.editing = null; state.tab = null;
   $$(".postIn").forEach(i => i.value = "");
-  renderDashboard(); renderArtists(); renderFeed(); renderMsgs(); saveData();
+  renderDashboard(); renderArtists(); renderFeed(); renderMsgs(); renderNotes(); saveData();
+  if (state.user) startLive();
 }
 function saveData() {
   if (!state.user) return;
-  const { tx, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
+  const { tx, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
   } catch (e) { return false; }
 }
 
@@ -674,7 +761,7 @@ function renderFeed() {
 function addPost(input) {
   const t = input.value.trim(); if (!t) return toast("Write your request first");
   state.posts.unshift({ id: Date.now(), t, at: new Date().toISOString() });
-  input.value = ""; saveData(); renderFeed(); toast("Posted to the commission feed");
+  input.value = ""; saveData(); renderFeed(); notify("📝", `Your request was posted: "${t}"`, "Uploads"); toast("Posted to the commission feed");
   if (location.hash === "#market") $("#feedTop").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 document.addEventListener("click", e => {
@@ -686,21 +773,22 @@ document.addEventListener("click", e => {
   if (d.save) {
     const t = b.closest("article").querySelector(".editIn").value.trim(); if (!t) return toast("Your post cannot be empty");
     const p = state.posts.find(x => x.id === +d.save);
-    if (t !== p.t) { p.t = t; p.edited = true; }
+    if (t !== p.t) { p.t = t; p.edited = true; notify("✏️", `You edited your post: "${t}"`, "Uploads"); }
     state.editing = null; saveData(); renderFeed();
   }
-  if (d.del && confirm("Delete this post?")) { state.posts = state.posts.filter(x => x.id !== +d.del); saveData(); renderFeed(); toast("Post deleted"); }
+  if (d.del && confirm("Delete this post?")) { state.posts = state.posts.filter(x => x.id !== +d.del); saveData(); renderFeed(); notify("🗑️", "You deleted a post", "Uploads"); toast("Post deleted"); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("postIn")) addPost(e.target); });
 
 /* ---------- messages ---------- */
 const lastText = c => { const m = c.m[c.m.length - 1]; return m ? (m.me ? "You: " : "") + m.t : "No messages yet"; };
 const shortTime = at => { const d = new Date(at); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
-const chatRow = c => `<button class="msg" data-chat="${esc(c.n)}">${avatar(c.n)}<div><b>${esc(c.n)}</b><small>${esc(lastText(c))}</small></div><time>${c.m.length ? shortTime(c.m[c.m.length - 1].at) : ""}</time></button>`;
-function renderMsgs() { sortChats(); $("#msgs").innerHTML = state.chats.slice(0, 4).map(chatRow).join(""); }
+const chatRow = c => `<button class="msg" data-chat="${esc(c.n)}">${avatar(c.n)}<div><b>${esc(c.n)}</b><small>${esc(lastText(c))}</small></div><time>${c.m.length ? shortTime(c.m[c.m.length - 1].at) : ""}${c.unread ? `<i class="count y">${c.unread}</i>` : ""}</time></button>`;
+function renderMsgs() { sortChats(); updateBadges(); }
 function renderChat() {
   sortChats();
   const c = state.chats.find(x => x.n === state.chat);
+  if (c && c.unread) { c.unread = 0; saveData(); updateBadges(); }
   $("#chatBack").style.visibility = c ? "visible" : "hidden";
   $("#chatForm").style.display = c ? "flex" : "none";
   $("#chatWho").innerHTML = c ? avatar(c.n) + `<b>${esc(c.n)}</b>` : "<b>Messages</b>";
@@ -724,7 +812,7 @@ $("#chatForm").onsubmit = e => {
   e.preventDefault();
   const t = $("#chatIn").value.trim(), i = state.chats.findIndex(c => c.n === state.chat); if (!t || i < 0) return;
   const [c] = state.chats.splice(i, 1); c.m.push({ me: true, t, at: new Date().toISOString() }); state.chats.unshift(c);
-  $("#chatIn").value = ""; saveData(); renderChat(); renderMsgs();
+  $("#chatIn").value = ""; saveData(); renderChat(); renderMsgs(); replyLater(c.n);
 };
 $("#chatBack").onclick = () => { state.chats = state.chats.filter(c => c.m.length); openChat(); };
 $("#chatClose").onclick = closeChat;

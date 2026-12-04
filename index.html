@@ -64,7 +64,7 @@
       <div class="feed"></div>
     </div>
     <aside>
-      <div class="card2"><h4>Messages</h4><div id="msgs"></div><button class="va" data-inbox>View all</button></div>
+      <div class="card2"><h4>Notifications</h4><div id="notes"></div><button class="va" data-notes>View all</button></div>
       <div class="card2 quote"><h4>Today’s Motivation</h4><p id="quote"></p></div>
     </aside>
   </div>
@@ -205,6 +205,11 @@
   <div class="chead"><button id="chatBack" aria-label="All messages">&#8249;</button><span id="chatWho"></span><button id="chatClose" aria-label="Close">&times;</button></div>
   <div id="chatBody"></div>
   <form id="chatForm"><input id="chatIn" maxlength="500" placeholder="Write a message..." autocomplete="off"><button class="chip g">Send</button></form>
+</div></div>
+
+<div class="modal" id="mNotes" role="dialog" aria-modal="true"><div class="chat">
+  <div class="chead"><span class="ntitle">Notifications</span><button id="notesClose" aria-label="Close">&times;</button></div>
+  <div id="notesBody"></div>
 </div></div>
 
 <div id="sideBg"></div>

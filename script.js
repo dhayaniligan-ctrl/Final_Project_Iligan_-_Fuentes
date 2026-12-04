@@ -344,8 +344,103 @@ function playVideo(title) {
 }
 document.addEventListener("click", e => {
   if (e.target.dataset.t) playVideo(e.target.dataset.t);
-  if (e.target.dataset.s) toast(e.target.dataset.s + " courses coming soon");
+  if (e.target.dataset.s) openStyle(e.target.dataset.s);
 });
+
+/* ---------- tutorials by style (Learn page) ---------- */
+const COURSES = {
+  "Drawing": {
+  vids: [
+    { t: "Draw Hands", d: "A quick pencil tutorial on drawing hands, step by step.", src: "videos/draw-hands.mp4", thumb: "videos/thumbs/draw-hands.jpg", len: "0:21" },
+    { t: "Draw the Head", d: "Start with a circle and guidelines to place the features of the head.", src: "videos/draw-head.mp4", thumb: "videos/thumbs/draw-head.jpg", len: "0:37" },
+    { t: "How to Draw Lips", d: "A short, easy-to-follow lesson on drawing lips.", src: "videos/draw-lips.mp4", thumb: "videos/thumbs/draw-lips.jpg", len: "0:11" }
+  ],
+  demos: [
+    ["Drawing Eyes", "Step-by-step guide to drawing realistic eyes."],
+    ["Drawing Feet", "Simple shapes for drawing feet from any angle."],
+    ["Gesture Drawing Basics", "Capture movement quickly with loose gesture lines."]
+  ] },
+  "Digital Art": {
+  vids: [
+    { t: "Learn Digital Painting", d: "A beginner-friendly, full-length introduction to digital painting.", src: "videos/digital-painting.mp4", thumb: "videos/thumbs/digital-painting.jpg", len: "13:11" },
+    { t: "Sketch in Procreate", d: "Build up a sketch step by step, starting from simple guide shapes.", src: "videos/sketch-procreate.mp4", thumb: "videos/thumbs/sketch-procreate.jpg", len: "0:45" },
+    { t: "Render a Hand in ibisPaint", d: "Learn how to render a hand in ibisPaint with colors and blending.", src: "videos/render-hand-ibispaint.mp4", thumb: "videos/thumbs/render-hand-ibispaint.jpg", len: "0:27" }
+  ],
+  demos: [
+    ["Digital Brush Basics", "Pick and adjust brushes for sketching and painting."],
+    ["Layers Explained", "Organize your artwork with layers and blend modes."],
+    ["Clean Lineart", "Get smooth, confident lines for finished artwork."]
+  ] },
+  "Painting": {
+  vids: [
+    { t: "Paint the Northern Lights", d: "Watch the northern lights come to life with paint, layer by layer.", src: "videos/paint-northern-lights.mp4", thumb: "videos/thumbs/paint-northern-lights.jpg", len: "0:20" },
+    { t: "Paint the Sunset", d: "A relaxing sunset painting demo using warm golden tones.", src: "videos/paint-sunset.mp4", thumb: "videos/thumbs/paint-sunset.jpg", len: "0:42" },
+    { t: "Painting Techniques", d: "Learn acrylic painting techniques such as dry brush and glazing.", src: "videos/painting-techniques.mp4", thumb: "videos/thumbs/painting-techniques.jpg", len: "7:23" }
+  ],
+  demos: [
+    ["Color Mixing Basics", "Mix any color you need from a few basic paints."],
+    ["Painting Clouds", "Soft, fluffy clouds with simple blending."],
+    ["Blending Techniques", "Smooth transitions between colors and values."]
+  ] },
+  "Character Design": {
+  vids: [
+    { t: "Character Builds", d: "See how simple shapes, proportions and color build a character.", src: "videos/character-builds.mp4", thumb: "videos/thumbs/character-builds.jpg", len: "0:12" },
+    { t: "Character Ideas", d: "Quick ideas to inspire your next character design, from outfits to poses.", src: "videos/character-ideas.mp4", thumb: "videos/thumbs/character-ideas.jpg", len: "0:14" },
+    { t: "Strong Silhouettes for Characters", d: "Why a strong silhouette makes a character instantly recognizable.", src: "videos/strong-silhouette.mp4", thumb: "videos/thumbs/strong-silhouette.jpg", len: "1:15" }
+  ],
+  demos: [
+    ["Face Shapes", "Use different face shapes to give characters personality."],
+    ["Costume Design Basics", "Design outfits that match a character's story."],
+    ["Color Palettes for Characters", "Choose colors that make characters stand out."]
+  ] },
+  "Animation": {
+  vids: [
+    { t: "Animate in Procreate", d: "Get started with frame-by-frame animation in Procreate.", src: "videos/animate-procreate.mp4", thumb: "videos/thumbs/animate-procreate.jpg", len: "0:38" },
+    { t: "Animate Walking", d: "Learn how to animate a simple walking stick figure.", src: "videos/animate-walking.mp4", thumb: "videos/thumbs/animate-walking.jpg", len: "0:13" },
+    { t: "Learn the Anchor Point", d: "Move the anchor point to the point of connection so parts rotate naturally.", src: "videos/anchor-point.mp4", thumb: "videos/thumbs/anchor-point.jpg", len: "0:18" }
+  ],
+  demos: [
+    ["Bouncing Ball Animation", "The classic first exercise for learning animation."],
+    ["Timing and Spacing", "Make motion feel natural and weighty."],
+    ["Frame by Frame Basics", "Plan, draw and play back your first animation."]
+  ] },
+};
+let openedStyle = null;
+const lvStop = () => { const v = $("#lvPlayer video"); if (v) v.pause(); };
+function openStyle(name) {
+  const panel = $("#lvPanel"), c = COURSES[name];
+  if (!c) return;
+  $$("#styles .btn").forEach(b => b.classList.toggle("on", b.dataset.s === name && openedStyle !== name));
+  lvStop();
+  if (openedStyle === name) { openedStyle = null; panel.hidden = true; return; }
+  openedStyle = name;
+  const col = STYLES.find(s => s[0] === name)[1];
+  $("#lvPlayer").hidden = true; $("#lvPlayer").innerHTML = "";
+  $("#lvTitle").textContent = name + " tutorials";
+  $("#lvCount").textContent = c.vids.length + " playable · " + c.demos.length + " coming soon";
+  $("#lvGrid").innerHTML = c.vids.map((v, i) => `<button class="lv-card" data-lv="${name}|${i}" aria-label="Play ${v.t}">
+      <div class="lv-th"><img src="${v.thumb}" alt="" loading="lazy"><div class="lv-pl"><span>&#9654;</span></div><i class="lv-len">${v.len}</i></div>
+      <div class="lv-tx"><b>${v.t}</b><p>${v.d}</p></div></button>`).join("")
+    + c.demos.map(d => `<div class="lv-card lv-demo" data-demo="${d[0]}" aria-disabled="true">
+      <div class="lv-th" style="background:linear-gradient(135deg,${col},#14122e)"><div class="lv-pl"><span>&#9203;</span></div><i class="lv-bd">Demo</i></div>
+      <div class="lv-tx"><b>${d[0]}</b><p>${d[1]}</p></div></div>`).join("");
+  panel.hidden = false;
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function playLesson(key) {
+  const [name, i] = key.split("|"), v = COURSES[name].vids[+i], box = $("#lvPlayer");
+  $$("#lvGrid .lv-card").forEach(c => c.classList.toggle("on", c.dataset.lv === key));
+  box.hidden = false;
+  box.innerHTML = `<video controls autoplay playsinline preload="metadata" poster="${v.thumb}" src="${v.src}"></video><h4>${v.t}</h4><p>${v.d}</p>`;
+  box.querySelector("video").onerror = () => { box.innerHTML = `<h4>${v.t}</h4><p>Video not found. Check that ${v.src} is in your videos folder.</p>`; };
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-lv]"); if (c) return playLesson(c.dataset.lv);
+  const d = e.target.closest("[data-demo]"); if (d) toast(d.dataset.demo + " is a demo card. Video coming soon.");
+});
+document.addEventListener("play", e => { $$("video").forEach(v => { if (v !== e.target) v.pause(); }); }, true);
+window.addEventListener("hashchange", lvStop);
 
 /* ---------- pricing page (Pricing Avenue) ---------- */
 function renderStyleCards() {

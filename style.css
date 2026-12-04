@@ -415,3 +415,29 @@ button.note.new{background:rgba(255,59,78,.16);border-left:3px solid #ff3b4e}
 .work{margin-top:12px;height:260px;border-radius:12px;overflow:hidden;display:grid;place-items:center;text-align:center}
 .work img{width:100%;height:260px;object-fit:contain}.work b{font-family:"Playfair Display",Georgia,serif;font-size:1.5rem;padding:16px}
 @media(max-width:800px){.megrid{grid-template-columns:1fr}}
+/* ===== Learn page: tutorials by style ===== */
+#styles .btn.on{outline:2px solid #fff;outline-offset:2px}
+.lv-panel{margin-top:22px;scroll-margin-top:80px}
+.lv-panel[hidden],.lv-player[hidden]{display:none}
+.lv-panel h3{margin:0 0 2px;font-family:"Josefin Sans",sans-serif;font-weight:400;letter-spacing:.12em;text-transform:uppercase}
+.lv-player{margin:16px 0 6px;padding:16px;text-align:center;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(12,8,40,.38);backdrop-filter:blur(8px);scroll-margin-top:90px}
+.lv-player video{max-width:100%;max-height:70vh;border-radius:12px;background:#000;display:block;margin:0 auto}
+.lv-player h4{margin:12px 0 2px;font-family:"Josefin Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.lv-player p{margin:0;font-size:.8rem;color:#d6cfe8}
+.lv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:14px}
+.lv-card{text-align:left;color:#fff;font:inherit;padding:0;background:rgba(12,8,40,.38);border:1px solid rgba(255,255,255,.22);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .3s,border-color .3s}
+.lv-card:hover,.lv-card.on{transform:translateY(-5px);border-color:#fff}
+.lv-th{position:relative;aspect-ratio:4/3;background:#14122e}
+.lv-th img{width:100%;height:100%;object-fit:cover;display:block}
+.lv-pl{position:absolute;inset:0;display:grid;place-items:center}
+.lv-pl span{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.88);color:#14122e;display:grid;place-items:center;padding-left:3px;transition:transform .3s}
+.lv-card:hover .lv-pl span{transform:scale(1.12)}
+.lv-len,.lv-bd{position:absolute;font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.08em;border-radius:6px;padding:2px 8px}
+.lv-len{right:8px;bottom:8px;background:rgba(0,0,0,.72)}
+.lv-bd{left:8px;top:8px;background:#f7e04a;color:#14122e;text-transform:uppercase}
+.lv-tx{padding:12px 14px 16px}
+.lv-tx b{display:block;font-size:.86rem;margin-bottom:5px}
+.lv-tx p{margin:0;font-size:.72rem;line-height:1.5;color:#d6cfe8}
+.lv-card.lv-demo{cursor:not-allowed;opacity:.75}
+.lv-card.lv-demo:hover{transform:none;border-color:rgba(255,255,255,.22)}
+.lv-card.lv-demo .lv-pl span{background:rgba(255,255,255,.3);color:#fff;padding-left:0}

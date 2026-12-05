@@ -4,7 +4,7 @@
 
 Diafy is an art platform where users can create, learn, and commission. It is a front-end website built with HTML, CSS, and JavaScript from a Figma prototype.
 
-**Live site:** https://YOUR-SITE.vercel.app/
+
 
 ## Features
 

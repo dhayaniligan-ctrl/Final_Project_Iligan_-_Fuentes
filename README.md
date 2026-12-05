@@ -36,4 +36,4 @@ Open `index.html` in a browser, or use a simple local server (for example the VS
 
 ## Made by
 
-Iligan & Fuentes (replace with your full names)
+Dhayan Jane S. Iligan & Mikko P. Fuentes 

@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const peso = n => "₱" + Number(n).toLocaleString();
-const state = { user: null, favs: new Set(), tx: [], info: {}, works: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false, blank: false, newUser: false, fresh: false };
+const state = { user: null, favs: new Set(), tx: [], info: {}, works: [], notes: [], extra: [], sampleStart: null, goal: 1000, showSample: true, answers: {}, delivered: {}, posts: [], chats: [], avatar: "", editing: null, chat: null, yearly: false };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const cleanName = s => s.split("@")[0].replace(/[<>&"']/g, "") || "Artist";
 
@@ -36,41 +36,6 @@ const VIDEOS = {
   "Master These 4": "videos/master-these-4.mp4",
   "A Gentle Start": "videos/a-gentle.mp4"
 };
-const TUT_INFO = {
-  "How to Shade Properly": "Learn how to add light and shadow so flat shapes look solid and three-dimensional.",
-  "Color Theory Basics": "A beginner’s look at the color wheel and how colors work well together.",
-  "Master These 4": "Four essential skills every beginner artist should practice first.",
-  "A Gentle Start": "A relaxed introduction for anyone picking up a pencil or brush for the first time."
-};
-/* VIDEO CREDITS: fill in "by" (creator name or channel) and "url" (link to the original video) for each file.
-   Leave them empty and only the general educational-use note is shown. */
-const CREDITS = {
-  "videos/a-gentle.mp4": { by: "", url: "" },
-  "videos/anchor-point.mp4": { by: "", url: "" },
-  "videos/animate-procreate.mp4": { by: "", url: "" },
-  "videos/animate-walking.mp4": { by: "", url: "" },
-  "videos/character-builds.mp4": { by: "", url: "" },
-  "videos/character-ideas.mp4": { by: "", url: "" },
-  "videos/color-theory.mp4": { by: "", url: "" },
-  "videos/digital-painting.mp4": { by: "", url: "" },
-  "videos/draw-hands.mp4": { by: "", url: "" },
-  "videos/draw-head.mp4": { by: "", url: "" },
-  "videos/draw-lips.mp4": { by: "", url: "" },
-  "videos/master-these-4.mp4": { by: "", url: "" },
-  "videos/paint-northern-lights.mp4": { by: "", url: "" },
-  "videos/paint-sunset.mp4": { by: "", url: "" },
-  "videos/painting-techniques.mp4": { by: "", url: "" },
-  "videos/render-hand-ibispaint.mp4": { by: "", url: "" },
-  "videos/shading.mp4": { by: "", url: "" },
-  "videos/sketch-procreate.mp4": { by: "", url: "" },
-  "videos/strong-silhouette.mp4": { by: "", url: "" }
-};
-const CREDIT_NOTE = "Shown for educational, non-commercial class-project use. All rights belong to the original creators.";
-function creditHTML(src) {
-  const c = CREDITS[src] || {};
-  const who = !c.by ? "" : /^https?:\/\//.test(c.url || "") ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.by)}</a>` : esc(c.by);
-  return `<small class="credit">${who ? "Video by " + who + ". " : ""}${CREDIT_NOTE}</small>`;
-}
 const TUTS = Object.keys(VIDEOS);
 const STYLES = [["Drawing","#f2d13b"],["Digital Art","#4ab3ff"],["Painting","#52c26a"],["Character Design","#ff8fb3"],["Animation","#ff4a4a"]];
 const PLANS = [
@@ -147,14 +112,14 @@ const FORMS = {
     <input type="password" id="aPass" placeholder="Password" autocomplete="current-password">
     <div class="opts"><label><input type="checkbox">Remember me</label><a href="#" data-forgot>Forgot password?</a></div>
     <button class="main" data-submit>Login</button><div class="or">or sign in with</div>${SOCIALS}
-    <p class="demo-tag">Demo only · logins are simulated. Please don’t use a real password.</p><div class="sw">Don’t have an account? <a href="#signup" data-switch="signup">SIGN UP</a></div>`,
+    <div class="sw">Don’t have an account? <a href="#signup" data-switch="signup">SIGN UP</a></div>`,
   signup: `<h2>Sign up</h2>
     <input type="email" id="aEmail" placeholder="Email" autocomplete="email">
     <input type="password" id="aPass" placeholder="Password" autocomplete="new-password">
     <input type="password" id="aPass2" placeholder="Confirm Password" autocomplete="new-password">
     <div class="opts"><label><input type="checkbox">Remember me</label></div>
     <button class="main" data-submit>Sign up</button><div class="or">or sign up with</div>${SOCIALS}
-    <p class="demo-tag">Demo only · logins are simulated. Please don’t use a real password.</p><div class="sw">Already have an account? <a href="#login" data-switch="login">LOG IN</a></div>`
+    <div class="sw">Already have an account? <a href="#login" data-switch="login">LOG IN</a></div>`
 };
 function setAuth(m, animate) {
   mode = m;
@@ -173,12 +138,12 @@ function submitAuth() {
   if (mode === "login") {
     if (val("aUser").length < 3) return toast("Enter your username (at least 3 characters)");
     if (pw.length < 4) return toast("Password must be at least 4 characters");
-    state.user = cleanName(val("aUser")); state.newUser = false;
+    state.user = cleanName(val("aUser"));
   } else {
     if (!/^\S+@\S+\.\S+$/.test(val("aEmail"))) return toast("Enter a valid email");
     if (pw.length < 6) return toast("Password must be at least 6 characters");
     if (pw !== val("aPass2")) return toast("Passwords do not match");
-    state.user = cleanName(val("aEmail")); state.newUser = true; state.fresh = true;
+    state.user = cleanName(val("aEmail"));
   }
   loadData(); renderAuth();
   $("#okTitle").textContent = mode === "signup" ? "Sign Up Successful!" : "Login Successful!";
@@ -187,75 +152,14 @@ function submitAuth() {
 function enterApp() { const n = state.next || "dashboard"; state.next = null; location.hash = n; route(); }
 $("#okBtn").onclick = () => { close("#mOk"); if (mode === "signup") open("#mTerms"); else enterApp(); };
 $("#agreeBtn").onclick = () => { close("#mTerms"); enterApp(); };
-function doLogout() { state.user = null; state.newUser = false; loadData(); closeSide(); closePop(); closeChat(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
+function doLogout() { state.user = null; loadData(); closeSide(); closePop(); closeChat(); renderAuth(); location.hash = "home"; route(); toast("Logged out"); }
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.dataset.switch) { e.preventDefault(); history.replaceState(null, "", "#" + t.dataset.switch); setAuth(t.dataset.switch, true); }
   if (t.dataset.soon) { e.preventDefault(); toast(t.dataset.soon + " coming soon"); }
-  if (t.dataset.forgot !== undefined) { e.preventDefault(); openForgot(); }
   if (t.dataset.submit !== undefined) submitAuth();
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest("#authCard")) submitAuth(); });
-
-/* ---------- forgot password (demo: no email is really sent) ---------- */
-const fp = { step: 1, who: "", code: "", tries: 0 };
-const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const fpNote = (t) => { const m = $("#fpMsg"); if (m) m.textContent = t; };
-function paintForgot() {
-  const s = fp.step, b = $("#fpBox");
-  const dots = `<div class="fp-steps" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${n <= s ? "on" : ""}"></i>`).join("")}</div>`;
-  const msg = `<p class="fp-msg" id="fpMsg" role="alert"></p>`;
-  const demo = `<p class="demo-tag">Demo only · no email is really sent.</p>`;
-  const views = {
-    1: `<h3>Forgot password?</h3><p class="fp-sub">Enter your username or email and we’ll send you a 6-digit code.</p>
-      <input id="fpWho" placeholder="Username or email" autocomplete="username" value="${esc(fp.who)}">${msg}
-      <div class="row fp-acts"><button class="btn g" data-fp="send">Send code</button><button class="btn" data-fp="cancel">Cancel</button></div>${demo}`,
-    2: `<h3>Enter the code</h3><p class="fp-sub">We sent a code to <b>${esc(fp.who)}</b>.</p>
-      <div class="fp-code">Demo code: <b>${fp.code}</b></div>
-      <input id="fpCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code">${msg}
-      <div class="row fp-acts"><button class="btn g" data-fp="verify">Verify</button><button class="btn" data-fp="resend">Resend</button><button class="btn" data-fp="cancel">Cancel</button></div>`,
-    3: `<h3>Create a new password</h3><p class="fp-sub">Choose a password with at least 6 characters.</p>
-      <input id="fpNew" type="password" placeholder="New password" autocomplete="new-password">
-      <input id="fpNew2" type="password" placeholder="Confirm new password" autocomplete="new-password">${msg}
-      <div class="row fp-acts"><button class="btn g" data-fp="save">Update password</button><button class="btn" data-fp="cancel">Cancel</button></div>${demo}`
-  };
-  b.innerHTML = dots + views[s];
-  const f = b.querySelector("input"); if (f) f.focus();
-}
-const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
-function openForgot() { Object.assign(fp, { step: 1, who: "", code: "", tries: 0 }); paintForgot(); open("#mForgot"); }
-function closeForgot() { close("#mForgot"); }
-$("#mForgot").addEventListener("click", e => {
-  if (e.target.id === "mForgot") return closeForgot();
-  const a = e.target.dataset.fp; if (!a) return;
-  const v = id => ($("#" + id) ? $("#" + id).value.trim() : "");
-  if (a === "cancel") return closeForgot();
-  if (a === "send") {
-    const w = v("fpWho"); fp.who = w;
-    if (!w) return fpNote("Enter your username or email.");
-    if (w.includes("@") ? !EMAIL_RE.test(w) : w.length < 3) return fpNote(w.includes("@") ? "That email doesn’t look right." : "Username must be at least 3 characters.");
-    Object.assign(fp, { code: newCode(), tries: 0, step: 2 }); return paintForgot();
-  }
-  if (a === "resend") { Object.assign(fp, { code: newCode(), tries: 0 }); paintForgot(); return fpNote("A new code was sent."); }
-  if (a === "verify") {
-    if (v("fpCode") === fp.code) { fp.step = 3; return paintForgot(); }
-    fp.tries++;
-    if (fp.tries >= 3) { Object.assign(fp, { step: 1, code: "", tries: 0 }); paintForgot(); return fpNote("Too many wrong tries. Please start again."); }
-    return fpNote("Wrong code. " + (3 - fp.tries) + " tr" + (3 - fp.tries === 1 ? "y" : "ies") + " left.");
-  }
-  if (a === "save") {
-    const p1 = v("fpNew"), p2 = v("fpNew2");
-    if (p1.length < 6) return fpNote("Password must be at least 6 characters.");
-    if (p1 !== p2) return fpNote("Passwords do not match.");
-    closeForgot(); toast("Password updated (demo). You can log in now.");
-    const pw = $("#aPass"); if (pw) pw.focus();
-  }
-});
-document.addEventListener("keydown", e => {
-  if (!$("#mForgot").classList.contains("on")) return;
-  if (e.key === "Escape") closeForgot();
-  if (e.key === "Enter") { const b = $("#fpBox .btn.g"); if (b) { e.preventDefault(); b.click(); } }
-});
 
 /* ---------- top bar, burger menu, pop-ups ---------- */
 const ic = n => `<img src="images/${n}.png" alt="">`;
@@ -276,7 +180,6 @@ function renderAuth() {
     <button class="ib" data-notes title="Notifications" aria-label="Notifications">${BELL_ICON}<i class="count r" data-badge="notes"></i></button>
     <button class="ib" data-pop="gear" title="Settings">${ic("settings")}</button>
     <button class="ib me" data-pop="me" title="Account" aria-label="Account">${ic("profile")}</button></div>` : "";
-  const wh = $("#welcomeH"); if (wh) wh.innerHTML = state.newUser ? "Welcome to DIAFY!" : `Welcome Back <span class="uname">Artist</span>!`;
   $$(".uname").forEach(e => e.textContent = u || "Artist");
   paintAvatars(); updateBadges();
   markNav();
@@ -331,7 +234,7 @@ function renderArtists() {
     <small>${a.s}</small><small>Price: $${a.p}–$${a.p * 2} · Delivery ${a.d}–${a.d + 1} days</small>
     <div class="row" style="justify-content:center;margin-top:6px"><button class="chip y" data-view="${a.n}">View Details</button><button class="chip g" data-chat="${a.n}">Message</button></div></div>`).join("")
     || `<p class="mut">No artists match your search.</p>`;
-  $("#rArtist").innerHTML = [...ARTISTS.map(a => a.n), FEATURED_ARTIST.n].map(n => `<option>${n}</option>`).join("");
+  $("#rArtist").innerHTML = ARTISTS.map(a => `<option>${a.n}</option>`).join("");
 }
 $("#flt").innerHTML = `<option value="">Filter: All</option>` + [...new Set(ARTISTS.map(a => a.s))].map(s => `<option>${s}</option>`).join("");
 document.addEventListener("click", e => {
@@ -339,43 +242,84 @@ document.addEventListener("click", e => {
   if (t.dataset.f) { const f = t.dataset.f; state.favs.has(f) ? state.favs.delete(f) : state.favs.add(f); t.classList.toggle("on"); }
   if (t.dataset.view) openArtist(t.dataset.view);
 });
-/* ---------- artist details pop-up ---------- */
-const FEATURED_ARTIST = { n: "Dhayan Iligan", s: "Sketch, Portrait, Digital Art", c: "#6a2ad9", r: 5, price: "$20–$100", days: "2–3 days", life: "", bio: "Diafy’s featured artist, taking commissions for sketches, portraits and digital art." };
-function artistProfile(name) {
-  const a = ARTISTS.find(x => x.n === name);
-  if (a) return { n: a.n, s: a.s, c: a.c, r: a.r, price: `$${a.p}–$${a.p * 2}`, days: `${a.d}–${a.d + 1} days`, life: ARTIST_INFO[a.n][0], bio: ARTIST_INFO[a.n][1] };
-  return name === FEATURED_ARTIST.n ? FEATURED_ARTIST : null;
+$("#q").oninput = $("#sort").onchange = $("#flt").onchange = renderArtists;
+/* ---------- forgot password (simulated, nothing is stored) ---------- */
+let fg = null;
+const maskEmail = e => { const p = e.split("@"); return p[0][0] + "•".repeat(Math.max(p[0].length - 1, 2)) + "@" + p[1]; };
+function openForgot() { fg = { step: 1, email: "", code: "", tries: 0, at: 0 }; paintForgot(); open("#mForgot"); setTimeout(() => { const i = $("#fIn"); if (i) i.focus(); }, 60); }
+function closeForgot() { close("#mForgot"); fg = null; }
+function paintForgot() {
+  const b = $("#fBox");
+  if (fg.step === 1) b.innerHTML = `<h3>Forgot password?</h3><p class="fmut">Enter your email and we’ll send a 6-digit reset code.</p>
+    <input id="fIn" type="email" placeholder="Email" autocomplete="email"><button class="btn g fw" data-fg="send">Send reset code</button><button class="fcancel" data-fg="close">Cancel</button>`;
+  else b.innerHTML = `<h3>Enter your code</h3><p class="fmut">A code was sent to <b>${esc(maskEmail(fg.email))}</b>. It expires in 10 minutes.</p>
+    <div class="demo-code">Demo only: no email is really sent. Your code is <b>${fg.code}</b></div>
+    <input id="fCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code">
+    <input id="fP1" type="password" placeholder="New password" autocomplete="new-password"><input id="fP2" type="password" placeholder="Confirm new password" autocomplete="new-password">
+    <button class="btn g fw" data-fg="reset">Reset password</button><button class="fcancel" data-fg="resend">Send a new code</button><button class="fcancel" data-fg="close">Cancel</button>`;
 }
+function forgotAction(a) {
+  if (!fg) return;
+  if (a === "close") return closeForgot();
+  if (a === "send" || a === "resend") {
+    if (a === "send") { const em = $("#fIn").value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) return toast("Enter a valid email"); fg.email = em; }
+    fg.code = String(Math.floor(100000 + Math.random() * 900000)); fg.at = Date.now(); fg.tries = 0; fg.step = 2; paintForgot();
+    return toast("Reset code sent (demo)");
+  }
+  if (Date.now() - fg.at > 10 * 60 * 1000) return toast("That code expired. Send a new one.");
+  if ($("#fCode").value.trim() !== fg.code) {
+    fg.tries++;
+    if (fg.tries >= 5) { fg.step = 1; paintForgot(); return toast("Too many tries. Start again."); }
+    return toast("Wrong code (" + (5 - fg.tries) + " tries left)");
+  }
+  const p1 = $("#fP1").value, p2 = $("#fP2").value;
+  if (p1.length < 6) return toast("Password must be at least 6 characters");
+  if (p1 !== p2) return toast("Passwords do not match");
+  closeForgot(); toast("Password updated (demo). You can log in now.");
+}
+
+/* ---------- artist details (View Details) ---------- */
+let adName = null;
+function closeArtist() { close("#mArtist"); adName = null; }
 function openArtist(name) {
-  const p = artistProfile(name); if (!p) return toast("Profile not available");
-  closePop();
-  const works = Object.entries(ART_INFO).filter(([, w]) => w.by === p.n);
-  const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : "";
-  $("#artBox").innerHTML = `<button class="px" data-av="close" aria-label="Close">&times;</button>
-    <div class="av-head"><div class="face" style="background:linear-gradient(160deg,${p.c},#14122e)"><img src="images/profile.png" alt=""></div>
-      <div><h3>${esc(p.n)}</h3><div class="stars" aria-label="${p.r} out of 5 stars">${"★".repeat(p.r)}</div><span class="av-tag">${esc(p.s)}</span></div></div>
-    <p class="av-bio">${esc(p.bio)}</p>
-    <dl class="av-facts">${fact("Lived", p.life)}${fact("Price", p.price)}${fact("Delivery", p.days)}</dl>
-    ${works.length ? `<h4>Known works</h4><div class="av-works">${works.map(([t, w]) => `<figure><img src="images/${w.img}.png" alt="${esc(t)}" onerror="this.remove()"><figcaption>${esc(t)}<small>${esc(w.when)}</small></figcaption></figure>`).join("")}</div>` : ""}
-    <div class="row av-acts"><button class="chip g" data-av="request" data-n="${esc(p.n)}">Request commission</button><button class="chip y" data-chat="${esc(p.n)}">Message</button><button class="chip" data-av="close">Close</button></div>
-    <small class="credit">Sample listing for a class project. No real commission is created.</small>`;
+  const a = ARTISTS.find(x => x.n === name), inf = ARTIST_INFO[name];
+  adName = name;
+  const lo = a ? a.p : 20, hi = a ? a.p * 2 : 100, days = a ? `${a.d}–${a.d + 1} days` : "2–3 days";
+  const style = a ? a.s : "Sketch, Portrait, Digital Art";
+  const bio = inf ? inf[1] : "Diafy’s featured artist. Takes sketch, portrait and digital art commissions.";
+  const works = Object.entries(ART_INFO).filter(w => w[1].by === name);
+  $("#aBox").innerHTML = `<button class="ad-x" data-ad="close" aria-label="Close">&times;</button>
+    <div class="ad-head"><div class="ad-face" style="background:linear-gradient(160deg,${a ? a.c : "#4f8a5b"},#14122e)"><img src="images/profile.png" alt=""></div>
+      <div><h3>${esc(name)}</h3><div class="stars">${"★".repeat(a ? a.r : 5)}</div><small>${esc(style)}</small></div></div>
+    <p class="ad-bio">${esc(bio)}</p>
+    <div class="ad-grid"><div><b>Price</b>$${lo}–$${hi}</div><div><b>Delivery</b>${days}</div><div><b>Style</b>${esc(style)}</div><div><b>${inf ? "Lived" : "Status"}</b>${inf ? esc(inf[0]) : "Available"}</div></div>
+    ${works.length ? `<h4>Famous works</h4><div class="ad-works">${works.map(w => `<figure><img src="images/${w[1].img}.png" alt="" onerror="this.parentNode.remove()"><figcaption>${esc(w[0])}<br><small>${esc(w[1].when)}</small></figcaption></figure>`).join("")}</div>` : ""}
+    <div class="row ad-acts"><button class="btn g" data-ad="request">Request commission</button><button class="btn" data-ad="chat">Message</button><button class="btn ${state.favs.has(name) ? "p" : ""}" data-ad="fav">${state.favs.has(name) ? "♥ Favorited" : "♡ Favorite"}</button></div>`;
   open("#mArtist");
 }
-const closeArtist = () => close("#mArtist");
-$("#mArtist").addEventListener("click", e => {
-  if (e.target.id === "mArtist") return closeArtist();
-  if (e.target.closest("[data-chat]")) return closeArtist();
-  const b = e.target.closest("[data-av]"); if (!b) return;
-  if (b.dataset.av === "close") return closeArtist();
-  if (b.dataset.av === "request") {
-    const n = b.dataset.n; closeArtist(); location.hash = "request";
-    const sel = $("#rArtist"); if (![...sel.options].some(o => o.value === n)) sel.add(new Option(n));
-    sel.value = n;
+function artistAction(act) {
+  const n = adName; if (!n) return;
+  if (act === "close") return closeArtist();
+  if (act === "request") {
+    if (!ARTISTS.some(x => x.n === n)) return toast(n + " is not taking requests through the form yet. Send a message instead.");
+    closeArtist(); $("#rArtist").value = n; location.hash = "request"; return;
   }
+  if (act === "chat") { closeArtist(); return openChat(n, ""); }
+  if (act === "fav") { state.favs.has(n) ? state.favs.delete(n) : state.favs.add(n); openArtist(n); renderArtists(); }
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.forgot !== undefined) { e.preventDefault(); openForgot(); }
+  if (t.dataset.fg) forgotAction(t.dataset.fg);
+  if (t.dataset.ad) artistAction(t.dataset.ad);
+  if (t.id === "mForgot") closeForgot();
+  if (t.id === "mArtist") closeArtist();
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#mArtist").classList.contains("on")) closeArtist(); });
-window.addEventListener("hashchange", () => { if ($("#mArtist").classList.contains("on")) closeArtist(); });
-$("#q").oninput = $("#sort").onchange = $("#flt").onchange = renderArtists;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (fg) closeForgot(); if (adName) closeArtist(); }
+  if (e.key === "Enter" && fg && e.target.closest("#fBox")) forgotAction(fg.step === 1 ? "send" : "reset");
+});
+
 /* ---------- background glow follows the cursor ---------- */
 (function () {
   let tx = innerWidth * .15, ty = innerHeight * .9, x = tx, y = ty, last = 0;
@@ -471,12 +415,11 @@ function renderLearn() {
   $("#styles").innerHTML = STYLES.map(s => `<button class="btn" style="background:${s[1]};color:#14122e;font-weight:700" data-s="${s[0]}">${s[0]}</button>`).join("");
 }
 function playVideo(title) {
-  const src = VIDEOS[title], box = $("#player");
-  const info = $("#playerInfo");
-  if (!src) { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video coming soon</span></div>`; info.innerHTML = ""; return; }
+  const src = VIDEOS[title], box = $("#player"), note = $("#pNote"), info = VINFO[title];
+  note.innerHTML = info ? `<b>${title}</b><p>${info[0]}</p><small class="lv-by">${info[1]}</small>` : "";
+  if (!src) { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video coming soon</span></div>`; return; }
   box.innerHTML = `<video controls playsinline preload="metadata" src="${src}"></video>`;
-  info.innerHTML = `<h4>${title}</h4><p>${TUT_INFO[title] || ""}</p>${creditHTML(src)}`;
-  box.querySelector("video").onerror = () => { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video not found. Check the file name in the videos folder.</span></div>`; info.innerHTML = ""; };
+  box.querySelector("video").onerror = () => { box.innerHTML = `<div><b>${title}</b><br><span class="mut">Video not found. Check the file name in the videos folder.</span></div>`; };
 }
 document.addEventListener("click", e => {
   if (e.target.dataset.t) playVideo(e.target.dataset.t);
@@ -487,9 +430,9 @@ document.addEventListener("click", e => {
 const COURSES = {
   "Drawing": {
   vids: [
-    { t: "Draw Hands", d: "A quick pencil tutorial on drawing hands, step by step.", src: "videos/draw-hands.mp4", thumb: "videos/thumbs/draw-hands.jpg", len: "0:21" },
-    { t: "Draw the Head", d: "Start with a circle and guidelines to place the features of the head.", src: "videos/draw-head.mp4", thumb: "videos/thumbs/draw-head.jpg", len: "0:37" },
-    { t: "How to Draw Lips", d: "A short, easy-to-follow lesson on drawing lips.", src: "videos/draw-lips.mp4", thumb: "videos/thumbs/draw-lips.jpg", len: "0:11" }
+    { t: "Draw Hands", d: "Compare a “normal” and a “pro” way of drawing hands in this quick pencil demo.", by: "Video by MBUU ART (name shown in the video)", src: "videos/draw-hands.mp4", thumb: "videos/thumbs/draw-hands.jpg", len: "0:21" },
+    { t: "Draw the Head", d: "Start with a circle and guidelines, then place the features, hair and neck of the head.", by: "Creator not shown in the video", src: "videos/draw-head.mp4", thumb: "videos/thumbs/draw-head.jpg", len: "0:37" },
+    { t: "How to Draw Lips", d: "Watch lips take shape with a mechanical pencil, from the first outline to soft shading.", by: "Video by @SFT_ART (name shown in the video)", src: "videos/draw-lips.mp4", thumb: "videos/thumbs/draw-lips.jpg", len: "0:11" }
   ],
   demos: [
     ["Drawing Eyes", "Step-by-step guide to drawing realistic eyes."],
@@ -498,9 +441,9 @@ const COURSES = {
   ] },
   "Digital Art": {
   vids: [
-    { t: "Learn Digital Painting", d: "A beginner-friendly, full-length introduction to digital painting.", src: "videos/digital-painting.mp4", thumb: "videos/thumbs/digital-painting.jpg", len: "13:11" },
-    { t: "Sketch in Procreate", d: "Build up a sketch step by step, starting from simple guide shapes.", src: "videos/sketch-procreate.mp4", thumb: "videos/thumbs/sketch-procreate.jpg", len: "0:45" },
-    { t: "Render a Hand in ibisPaint", d: "Learn how to render a hand in ibisPaint with colors and blending.", src: "videos/render-hand-ibispaint.mp4", thumb: "videos/thumbs/render-hand-ibispaint.jpg", len: "0:27" }
+    { t: "Learn Digital Painting", d: "A beginner-friendly lesson on value distillation and study time for digital painting.", by: "Creator not shown in the video", src: "videos/digital-painting.mp4", thumb: "videos/thumbs/digital-painting.jpg", len: "13:11" },
+    { t: "Sketch in Procreate", d: "Build a sketch step by step: start with a simple sphere and guide lines, then turn it into an apple.", by: "Creator not shown in the video", src: "videos/sketch-procreate.mp4", thumb: "videos/thumbs/sketch-procreate.jpg", len: "0:45" },
+    { t: "Render a Hand in ibisPaint", d: "Quick tips on rendering a hand in ibisPaint, with shadows and blushing explained.", by: "Creator not shown in the video", src: "videos/render-hand-ibispaint.mp4", thumb: "videos/thumbs/render-hand-ibispaint.jpg", len: "0:27" }
   ],
   demos: [
     ["Digital Brush Basics", "Pick and adjust brushes for sketching and painting."],
@@ -509,9 +452,9 @@ const COURSES = {
   ] },
   "Painting": {
   vids: [
-    { t: "Paint the Northern Lights", d: "Watch the northern lights come to life with paint, layer by layer.", src: "videos/paint-northern-lights.mp4", thumb: "videos/thumbs/paint-northern-lights.jpg", len: "0:20" },
-    { t: "Paint the Sunset", d: "A relaxing sunset painting demo using warm golden tones.", src: "videos/paint-sunset.mp4", thumb: "videos/thumbs/paint-sunset.jpg", len: "0:42" },
-    { t: "Painting Techniques", d: "Learn acrylic painting techniques such as dry brush and glazing.", src: "videos/painting-techniques.mp4", thumb: "videos/thumbs/painting-techniques.jpg", len: "7:23" }
+    { t: "Paint the Northern Lights", d: "Paint glowing northern lights over a dark landscape, one brush stroke at a time.", by: "Creator not shown in the video", src: "videos/paint-northern-lights.mp4", thumb: "videos/thumbs/paint-northern-lights.jpg", len: "0:20" },
+    { t: "Paint the Sunset", d: "Paint a golden sunset over a lake using textured brush strokes.", by: "Video by artsy.esme (name shown in the video)", src: "videos/paint-sunset.mp4", thumb: "videos/thumbs/paint-sunset.jpg", len: "0:42" },
+    { t: "Painting Techniques", d: "Acrylic painting techniques such as dry brush, glazing, impasto, scumbling and sgraffito.", by: "Creator not shown in the video", src: "videos/painting-techniques.mp4", thumb: "videos/thumbs/painting-techniques.jpg", len: "7:23" }
   ],
   demos: [
     ["Color Mixing Basics", "Mix any color you need from a few basic paints."],
@@ -520,9 +463,9 @@ const COURSES = {
   ] },
   "Character Design": {
   vids: [
-    { t: "Character Builds", d: "See how simple shapes, proportions and color build a character.", src: "videos/character-builds.mp4", thumb: "videos/thumbs/character-builds.jpg", len: "0:12" },
-    { t: "Character Ideas", d: "Quick ideas to inspire your next character design, from outfits to poses.", src: "videos/character-ideas.mp4", thumb: "videos/thumbs/character-ideas.jpg", len: "0:14" },
-    { t: "Strong Silhouettes for Characters", d: "Why a strong silhouette makes a character instantly recognizable.", src: "videos/strong-silhouette.mp4", thumb: "videos/thumbs/strong-silhouette.jpg", len: "1:15" }
+    { t: "Character Builds", d: "See how simple shapes and proportions create different character body types.", by: "Creator not shown in the video", src: "videos/character-builds.mp4", thumb: "videos/thumbs/character-builds.jpg", len: "0:12" },
+    { t: "Character Ideas", d: "Fun character ideas, like a jester hat or rainbow eyes, to spark your next design.", by: "Creator not shown in the video", src: "videos/character-ideas.mp4", thumb: "videos/thumbs/character-ideas.jpg", len: "0:14" },
+    { t: "Strong Silhouettes for Characters", d: "Why a strong silhouette makes a character instantly recognizable, with cartoon examples.", by: "Creator not shown in the video", src: "videos/strong-silhouette.mp4", thumb: "videos/thumbs/strong-silhouette.jpg", len: "1:15" }
   ],
   demos: [
     ["Face Shapes", "Use different face shapes to give characters personality."],
@@ -531,15 +474,21 @@ const COURSES = {
   ] },
   "Animation": {
   vids: [
-    { t: "Animate in Procreate", d: "Get started with frame-by-frame animation in Procreate.", src: "videos/animate-procreate.mp4", thumb: "videos/thumbs/animate-procreate.jpg", len: "0:38" },
-    { t: "Animate Walking", d: "Learn how to animate a simple walking stick figure.", src: "videos/animate-walking.mp4", thumb: "videos/thumbs/animate-walking.jpg", len: "0:13" },
-    { t: "Learn the Anchor Point", d: "Move the anchor point to the point of connection so parts rotate naturally.", src: "videos/anchor-point.mp4", thumb: "videos/thumbs/anchor-point.jpg", len: "0:18" }
+    { t: "Animate in Procreate", d: "Make a simple frame-by-frame animation in Procreate using layers and the animation bar.", by: "Creator not shown in the video", src: "videos/animate-procreate.mp4", thumb: "videos/thumbs/animate-procreate.jpg", len: "0:38" },
+    { t: "Animate Walking", d: "Draw a walk cycle with a stick figure, frame by frame.", by: "Creator not shown (only an InShot app watermark)", src: "videos/animate-walking.mp4", thumb: "videos/thumbs/animate-walking.jpg", len: "0:13" },
+    { t: "Learn the Anchor Point", d: "Move the anchor point to the point of connection so parts rotate and scale naturally.", by: "Creator not shown in the video", src: "videos/anchor-point.mp4", thumb: "videos/thumbs/anchor-point.jpg", len: "0:18" }
   ],
   demos: [
     ["Bouncing Ball Animation", "The classic first exercise for learning animation."],
     ["Timing and Spacing", "Make motion feel natural and weighty."],
     ["Frame by Frame Basics", "Plan, draw and play back your first animation."]
   ] },
+};
+const VINFO = {
+  "How to Shade Properly": ["Pencil shading basics: how to build smooth tones and shade a simple form.", "Video by RAPID FIRE (logo shown in the video)"],
+  "Color Theory Basics": ["Learn the color wheel, analogous and split-complementary colors, saturation and picking one dominant color.", "Creator not shown in the video"],
+  "Master These 4": ["Four things to master for better art. Your brush matters less than these skills.", "Creator not shown in the video"],
+  "A Gentle Start": ["A gentle, step-by-step start to drawing faces, with notes on proportions, eyes and noses.", "Creator not shown in the video"]
 };
 let openedStyle = null;
 const lvStop = () => { const v = $("#lvPlayer video"); if (v) v.pause(); };
@@ -556,7 +505,7 @@ function openStyle(name, scroll = true) {
   $("#lvCount").textContent = c.vids.length + " playable · " + c.demos.length + " coming soon";
   $("#lvGrid").innerHTML = c.vids.map((v, i) => `<button class="lv-card" data-lv="${name}|${i}" aria-label="Play ${v.t}">
       <div class="lv-th"><img src="${v.thumb}" alt="" loading="lazy"><div class="lv-pl"><span>&#9654;</span></div><i class="lv-len">${v.len}</i></div>
-      <div class="lv-tx"><b>${v.t}</b><p>${v.d}</p></div></button>`).join("")
+      <div class="lv-tx"><b>${v.t}</b><p>${v.d}</p><small class="lv-by">${v.by}</small></div></button>`).join("")
     + c.demos.map(d => `<div class="lv-card lv-demo" data-demo="${d[0]}" aria-disabled="true">
       <div class="lv-th" style="background:linear-gradient(135deg,${col},#14122e)"><div class="lv-pl"><span>&#9203;</span></div><i class="lv-bd">Demo</i></div>
       <div class="lv-tx"><b>${d[0]}</b><p>${d[1]}</p></div></div>`).join("");
@@ -568,7 +517,7 @@ function playLesson(key) {
   const [name, i] = key.split("|"), v = COURSES[name].vids[+i], box = $("#lvPlayer");
   $$("#lvGrid .lv-card").forEach(c => c.classList.toggle("on", c.dataset.lv === key));
   box.hidden = false;
-  box.innerHTML = `<video controls autoplay playsinline preload="metadata" poster="${v.thumb}" src="${v.src}"></video><h4>${v.t}</h4><p>${v.d}</p>${creditHTML(v.src)}`;
+  box.innerHTML = `<video controls autoplay playsinline preload="metadata" poster="${v.thumb}" src="${v.src}"></video><h4>${v.t}</h4><p>${v.d}</p><p class="lv-by">${v.by}</p>`;
   box.querySelector("video").onerror = () => { box.innerHTML = `<h4>${v.t}</h4><p>Video not found. Check that ${v.src} is in your videos folder.</p>`; };
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -915,7 +864,7 @@ $("#csvBtn").onclick = () => {
 };
 
 /* ---------- notifications and badges ---------- */
-const BASE_REQUESTS = INCOMING.length, BASE_INCOMING = INCOMING.slice();
+const BASE_REQUESTS = INCOMING.length;
 let freshNotes = new Set();
 function badge(name, n) { $$(`[data-badge="${name}"]`).forEach(e => { e.textContent = n > 9 ? "9+" : n; e.style.display = n ? "grid" : "none"; }); }
 function updateBadges() {
@@ -1061,29 +1010,27 @@ const lastTime = c => c.m.length ? new Date(c.m[c.m.length - 1].at).getTime() : 
 function sortChats() { state.chats.sort((a, b) => lastTime(b) - lastTime(a)); }
 function loadData() {
   let d = {};
-  const fresh = state.fresh; state.fresh = false; state.blank = fresh;
-  try { if (state.user && !fresh) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
-  state.blank = fresh || !!d.blank;
-  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.sampleStart = d.sampleStart || new Date().toISOString(); state.goal = d.goal ?? 1000; state.showSample = d.showSample ?? !state.blank; picked = null; range = 7;
+  try { if (state.user) d = JSON.parse(localStorage.getItem("diafy:" + state.user.toLowerCase())) || {}; } catch (e) {}
+  state.favs = new Set(d.favs || []); state.tx = d.tx || []; state.sampleStart = d.sampleStart || new Date().toISOString(); state.goal = d.goal ?? 1000; state.showSample = d.showSample ?? true; picked = null; range = 7;
   state.answers = d.answers || {}; state.delivered = d.delivered || {};
   Object.keys(drafts).forEach(k => delete drafts[k]);
-  state.posts = d.posts || []; state.chats = d.chats || (state.blank ? [] : seedChats()); state.avatar = d.avatar || "";
-  if (!d.seeded && !state.blank) {
+  state.posts = d.posts || []; state.chats = d.chats || seedChats(); state.avatar = d.avatar || "";
+  if (!d.seeded) {
     state.posts.push(...SAMPLE_POSTS.map(p => ({ ...p })));
     state.favs = new Set([...state.favs, ...SAMPLE_FAVS]);
     state.tx.push(...SAMPLE_TX);
     state.chats.push(...seedChats().filter(s => !state.chats.some(c => c.n === s.n)));
   }
-  if (!d.seededPending && !state.blank) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
+  if (!d.seededPending) state.tx.push(...SAMPLE_PENDING.map(x => ({ ...x })));
   const seeds = seedChats();
   state.chats.forEach(c => c.m.forEach(m => { if (!m.at) { const s = seeds.find(x => x.n === c.n); m.at = s ? s.m[0].at : seedTime(9); } }));
-  state.info = d.info || {}; state.works = d.works || (state.blank ? [] : SAMPLE_WORKS.map(w => ({ ...w }))); meFilter = "All";
+  state.info = d.info || {}; state.works = d.works || SAMPLE_WORKS.map(w => ({ ...w })); meFilter = "All";
   $("#meForm").reset(); $("#workForm").reset();
   stopLive();
   state.extra = d.extra || [];
-  INCOMING.length = 0; if (!state.blank) INCOMING.push(...BASE_INCOMING); INCOMING.unshift(...state.extra);
+  INCOMING.length = BASE_REQUESTS; INCOMING.unshift(...state.extra);
   state.extra.forEach(r => REQ_TYPE[r.id] = r.type);
-  state.notes = d.notes || (state.blank ? [] : INCOMING.slice(0, 3).map(r => ({ id: r.id, icon: "📩", text: `${r.n} sent you a request: "${r.title}"`, at: r.at, go: "Requests", read: false })));
+  state.notes = d.notes || INCOMING.slice(0, 3).map(r => ({ id: r.id, icon: "📩", text: `${r.n} sent you a request: "${r.title}"`, at: r.at, go: "Requests", read: false }));
   if (!d.notes) [...state.chats].sort((a, b) => lastTime(b) - lastTime(a)).filter(c => c.m.length && !c.m[c.m.length - 1].me).slice(0, 2).forEach(c => c.unread = 1);
   state.editing = null; state.tab = null;
   $$(".postIn").forEach(i => i.value = "");
@@ -1093,7 +1040,7 @@ function loadData() {
 function saveData() {
   if (!state.user) return;
   const { tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar } = state;
-  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true, blank: state.blank }));     return true;
+  try { localStorage.setItem("diafy:" + state.user.toLowerCase(), JSON.stringify({ favs: [...state.favs], tx, info, works, notes, extra, sampleStart, goal, showSample, answers, delivered, posts, chats, avatar, seeded: true, seededPending: true }));     return true;
   } catch (e) { return false; }
 }
 

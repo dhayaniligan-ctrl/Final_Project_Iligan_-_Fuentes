@@ -7,23 +7,20 @@
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <title>Diafy – Create. Learn. Commission.</title>
-<meta name="description" content="Diafy is an art platform where you can create, learn and commission. Watch drawing and painting tutorials, hire artists and showcase your work.">
-<meta name="theme-color" content="#14122e">
-<meta name="author" content="Diafy">
-<!-- LINK PREVIEW: after deploying, replace YOUR-SITE.vercel.app below with your real Vercel domain (Facebook/Messenger need full links). -->
+<meta name="description" content="Diafy is an art platform where you can create, learn and commission. Watch drawing, painting and animation tutorials and hire artists.">
+<meta name="theme-color" content="#4a1a66">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Diafy">
 <meta property="og:title" content="Diafy – Create. Learn. Commission.">
 <meta property="og:description" content="Your complete hub for art services, learning, and creative collaboration.">
-<meta property="og:url" content="https://YOUR-SITE.vercel.app/">
-<meta property="og:image" content="https://YOUR-SITE.vercel.app/images/og-image.png">
+<meta property="og:image" content="__SITE_URL__/images/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Diafy – Create. Learn. Commission.">
+<meta property="og:image:alt" content="Diafy logo with famous paintings">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Diafy – Create. Learn. Commission.">
 <meta name="twitter:description" content="Your complete hub for art services, learning, and creative collaboration.">
-<meta name="twitter:image" content="https://YOUR-SITE.vercel.app/images/og-image.png">
+<meta name="twitter:image" content="__SITE_URL__/images/preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600&family=Montserrat:wght@300;400;500;700&family=Playfair+Display:wght@500;600&family=Dosis:wght@600;700&family=Russo+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -72,7 +69,7 @@
   <div class="dash">
     <div>
       <div class="card2 welcome">
-        <div><h2 class="serif" id="welcomeH">Welcome Back <span class="uname">Artist</span>!</h2><p class="sub2">Create. Learn. Commission.</p>
+        <div><h2 class="serif">Welcome Back <span class="uname">Artist</span>!</h2><p class="sub2">Create. Learn. Commission.</p>
           <div class="row"><a class="plus" href="#request">+</a><a class="chip y" href="#learn">Start Learning</a><a class="chip g" href="#request">Request Commission</a></div></div>
         <div class="who"><img src="images/welcome.png" alt="" onerror="this.style.display='none'"></div>
       </div>
@@ -114,7 +111,7 @@
         <img src="images/starry.png" alt="The Starry Night"></div>
       <div class="bar2" id="feedTop">Commission Feed</div>
       <div class="feed"></div>
-      <div class="row tools"><input id="q" placeholder="Search artist, artwork…" aria-label="Search artists and artworks"><select id="flt" aria-label="Filter artists by style"></select>
+      <div class="row tools"><input id="q" aria-label="Search artists" placeholder="Search artist, artwork…"><select id="flt" aria-label="Filter by style"></select>
         <select id="sort" aria-label="Sort artists"><option value="rating">Sort: Rating</option><option value="price">Sort: Price</option><option value="days">Sort: Delivery</option></select></div>
       <div class="bar2">Artists Commission Cards</div>
       <div class="ag" id="artists"></div>
@@ -157,7 +154,7 @@
   <div class="card"><h2>Learn. Create. Master Your Art.</h2><span class="mut">Explore tutorials, improve your skills, and grow as an artist.</span></div>
   <div class="split">
     <div><h2>Popular Tutorials</h2><div id="tuts"></div></div>
-    <div><div class="vid" id="player"><span class="mut">Select a tutorial to preview its video.</span></div><div class="vinfo" id="playerInfo"></div></div>
+    <div><div class="vid" id="player"><span class="mut">Select a tutorial to preview its video.</span></div><div class="vnote" id="pNote"></div></div>
   </div>
   <h2 style="margin-top:24px">Choose your style</h2>
   <div class="row" id="styles"></div>
@@ -165,6 +162,7 @@
     <h3 id="lvTitle"></h3><span class="mut" id="lvCount"></span>
     <div class="lv-player" id="lvPlayer" hidden></div>
     <div class="lv-grid" id="lvGrid"></div>
+    <p class="lv-note">All videos belong to their original creators and are shown only for education and demo purposes. A creator’s name is credited only when it appears in the video itself. Owners can ask for a video to be removed at any time.</p>
   </div>
 </section>
 
@@ -221,7 +219,7 @@
       <div class="card2 composer"><span data-myav></span><input class="postIn" maxlength="500" placeholder="Post your commission request..."><button class="chip g" data-post>Post</button></div>
       <form class="card2" id="workForm">
         <h4>Add a work</h4>
-        <input id="wTitle" aria-label="Artwork title" maxlength="60" placeholder="Artwork title"><input id="wDesc" aria-label="Short description" maxlength="200" placeholder="Short description"><input id="wFile" type="file" accept="image/*" aria-label="Artwork image file">
+        <input id="wTitle" aria-label="Artwork title" maxlength="60" placeholder="Artwork title"><input id="wDesc" aria-label="Short description" maxlength="200" placeholder="Short description"><input id="wFile" aria-label="Artwork image" type="file" accept="image/*">
         <div class="acts"><button class="chip y" type="submit">Add to timeline</button></div>
       </form>
       <h3 class="sec">My timeline</h3>
@@ -231,7 +229,7 @@
   </div>
 </section>
 </main>
-<footer class="foot">&copy; 2026 Diafy | All Rights Reserved<p class="foot-note">Demo project made for a class. Login, payments and messages are simulated, so please don’t enter real passwords, personal details or payment information.</p><p class="foot-note">Tutorial videos belong to their original creators and are shown for educational, non-commercial use. Artist names are sample listings.</p><div class="soc"><a class="sb" href="#" data-soon="Facebook"><img src="images/facebook.png" alt="Facebook"></a><a class="sb" href="#" data-soon="Instagram"><img src="images/instagram.png" alt="Instagram"></a><a class="sb" href="#" data-soon="YouTube"><img src="images/youtube.png" alt="YouTube"></a></div></footer>
+<footer class="foot">&copy; 2026 Diafy | All Rights Reserved<div class="demo-note">Class demo project · logins, payments and messages are simulated</div><div class="soc"><a class="sb" href="#" data-soon="Facebook"><img src="images/facebook.png" alt="Facebook"></a><a class="sb" href="#" data-soon="Instagram"><img src="images/instagram.png" alt="Instagram"></a><a class="sb" href="#" data-soon="YouTube"><img src="images/youtube.png" alt="YouTube"></a></div></footer>
 
 <div class="modal" id="mOk"><div class="box glass-box" style="text-align:center"><h2 id="okTitle">Login Successful!</h2><div class="ok">✓</div><button class="btn" id="okBtn">OK</button></div></div>
 
@@ -244,7 +242,7 @@
     <p class="plead">Choose the plan that matches your passion—and grow your art without limits.</p>
     <h3 id="billLabel"></h3>
     <div class="plans" id="plans"></div>
-    <div class="billrow"><button id="billBtn">Yearly Plan</button></div>
+    <div class="billrow"><button id="billBtn" type="button" aria-label="Switch between monthly and yearly billing"></button></div>
   </div>
 </div>
 
@@ -259,15 +257,14 @@
   <div id="notesBody"></div>
 </div></div>
 
-<div class="modal" id="mForgot" role="dialog" aria-modal="true" aria-label="Reset password"><div class="box glass-box fp" id="fpBox"></div></div>
-
-<div class="modal" id="mArtist" role="dialog" aria-modal="true" aria-label="Artist details"><div class="box glass-box artist" id="artBox"></div></div>
-
 <div id="sideBg"></div>
 <aside id="side"><img class="side-logo" src="images/logo.png" alt="Diafy">
   <a href="#dashboard">Home</a><a href="#market">Commission</a><a href="#me">Profile</a><a href="#profile">Portfolio</a><a href="#pricing">Pricing</a><a href="#learn">Learn</a><a href="#about">About</a>
   <button data-act="logout">Log out</button></aside>
 <div id="pop"></div>
+
+<div class="modal" id="mForgot" role="dialog" aria-modal="true"><div class="box glass-box fgt" id="fBox"></div></div>
+<div class="modal" id="mArtist" role="dialog" aria-modal="true"><div class="box glass-box artd" id="aBox"></div></div>
 
 <div class="modal" id="mTerms"><div class="box glass-box terms"><h3>Terms &amp; Conditions</h3>
   <ul><li>By using this website, you agree to use it for lawful purposes only.</li>
